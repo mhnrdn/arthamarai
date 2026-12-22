@@ -1,4 +1,4 @@
-/* global Office, ExcelTools, renderMarkdown */
+/* global Office, ExcelTools, Pengetahuan, renderMarkdown */
 (function () {
   const $ = (id) => document.getElementById(id);
   const MAX_STEPS = 30;
@@ -100,6 +100,8 @@
       "- The user can undo most changes with the 'Batalkan' button shown under each change.",
       "",
       `Today's date: ${new Date().toISOString().slice(0, 10)}.`,
+      "",
+      Pengetahuan.prompt(),
     ].join("\n");
   }
 
@@ -147,7 +149,7 @@
 
   function userDisplayText(content) {
     const s = textOf(content);
-    const cut = s.search(/\n\n<(attachment|context|image)[\s>]/);
+    const cut = s.search(/\n\n<(attachment|context|image|skill)[\s>]/);
     return (cut >= 0 ? s.slice(0, cut) : s).trim();
   }
 
@@ -587,6 +589,7 @@
         card.querySelector(".tool-detail").textContent = "Perubahan dibatalkan.";
         btn.remove();
         pendingNotes.push(`The user undid this change: ${summary}.`);
+        Pengetahuan.bahan("batal", summary);
         updateContextBar();
       } catch (e) {
         btn.disabled = false;
@@ -618,6 +621,7 @@
       content = { error: "The user rejected this change. Do not retry it unless the user asks." };
       card.className = card.className.replace("running", "fail");
       card.querySelector(".tool-detail").textContent = "Ditolak.";
+      Pengetahuan.bahan("tolak", ExcelTools.describe(name, args));
     } else {
       const out = await ExcelTools.run(name, args);
       content = out.result;
@@ -678,7 +682,16 @@
     pendingAttachments = [];
     renderAttachChips();
 
+    controller = new AbortController();
+    setBusy(true);
     let content = text;
+    try {
+      content += await Pengetahuan.skillDariPesan(text);
+    } catch (e) {
+      addError("Skill tidak bisa dibuka: " + e.message);
+    }
+    Pengetahuan.bahan("permintaan", text);
+    messages[0] = { role: "system", content: systemPrompt() }; // skill dan memory terbaru
     for (const att of atts) content += "\n\n" + Attachments.messageBlock(att);
     const extras = [...pendingNotes];
     pendingNotes = [];
@@ -703,8 +716,6 @@
       messages.push({ role: "user", content });
     }
 
-    controller = new AbortController();
-    setBusy(true);
     try {
       for (let step = 0; step < MAX_STEPS; step++) {
         const thinking = addEl("thinking", "Berpikir…");
@@ -967,6 +978,17 @@
 
   // ---------- inisialisasi ----------
   function init() {
+    Pengetahuan.mulai({
+      store,
+      profiles,
+      workbook: () => workbookName,
+      sibuk: () => busy,
+      isiPesan(t) {
+        $("input").value = t;
+        autoresize();
+        $("input").focus();
+      },
+    });
     resetConversation();
     updateModelBadge();
     updateContextBar();
@@ -978,12 +1000,12 @@
       resetConversation();
     };
     $("btnSettings").onclick = () => {
-      $("history").hidden = true;
+      $("history").hidden = $("knowledge").hidden = true;
       if ($("settings").hidden) openSettings();
       else $("settings").hidden = true;
     };
     $("btnHistory").onclick = () => {
-      $("settings").hidden = true;
+      $("settings").hidden = $("knowledge").hidden = true;
       if ($("history").hidden) {
         renderHistory();
         $("history").hidden = false;
@@ -1040,7 +1062,7 @@
     $("input").addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        send($("input").value);
+        if (!Pengetahuan.pilihDariMenu()) send($("input").value);
       }
     });
     document.querySelectorAll(".chip").forEach((c) => (c.onclick = () => send(c.textContent)));

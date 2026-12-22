@@ -94,6 +94,29 @@ Percakapan tersimpan otomatis. Klik ikon jam untuk membuka, melanjutkan, atau me
 Riwayat menyimpan maks. 30 percakapan terakhir, beserta nama workbook-nya.
 File lampiran dan tombol **Batalkan** tidak ikut tersimpan.
 
+### Skills, memory, dan belajar
+Buka ikon buku di atas panel.
+- **Skills**: prosedur kerja yang diikuti AI. Bawaan: *Periksa BQ/RAB*, *Harga satuan AHSP*, *Buat format BQ*. Ketik `/` di kolom
+  chat untuk memilih, atau biarkan AI memilih sendiri. Skill bisa ditambah, diubah, dan dikembalikan ke versi sebelumnya.
+- **Memory**: hal yang selalu diingat, untuk semua workbook atau satu workbook saja.
+- **Pelajari sekarang**: model peninjau (boleh berbeda dari model harian) membaca catatan permintaan dan koreksi Anda, lalu mengusulkan
+  aturan baru. Teks yang akan dikirim ditampilkan dulu dan sudah disamarkan. Tidak ada yang disimpan tanpa persetujuan Anda.
+- **Folder skill kantor**: folder OneDrive/SharePoint yang tersinkron. Skill dibaca dari subfolder `Resmi/<nama-skill>/SKILL.md`.
+- Semua data ada di `%USERPROFILE%\.arthamarai`, dan tidak ikut terhapus saat update.
+
+### BQ dan AHSP
+- Pemeriksaan BQ dilakukan kode, bukan perkiraan AI: rumus rusak, jumlah tidak cocok, item yang tidak ikut terjumlah, item ganda, dan lain-lain.
+- Koefisien AHSP 2026 (SE DJBK 47/SE/Dk/2026) diambil dari berkas basis data yang lokasinya diisi di panel Skills & Memory.
+  Berkas itu tidak termasuk di paket ini. Analisa hanya ditulis otomatis kalau koefisiennya cocok dengan teks halaman dokumen;
+  selain itu AI menyebut halamannya untuk Anda cocokkan. Bina Marga (Lampiran V) belum bisa ditulis otomatis.
+
+### Update
+Kalau ada versi baru, pita hijau muncul di atas panel: klik **Update**. Bisa juga lewat Pengaturan > *Periksa update*. Paket update
+diperiksa tanda tangannya, dan versi lama dipakai lagi kalau versi baru gagal menyala.
+
+Membuat rilis: naikkan `version.json`, jalankan `node rilis/buat-rilis.js "catatan"`, lalu
+`gh release create v<versi> rilis/keluar/*`. Kunci rahasianya hanya ada di komputer pembuat.
+
 ## Kebutuhan
 
 - Windows dengan Excel Microsoft 365 (desktop)
@@ -203,6 +226,9 @@ Isi workbook yang dibaca AI dikirim ke 9Router, lalu diteruskan ke penyedia mode
 Begitu juga isi file dan gambar yang Anda lampirkan.
 Jangan gunakan model pihak ketiga untuk data yang sangat rahasia.
 API key dan riwayat chat disimpan hanya di penyimpanan lokal panel di komputer ini.
+
+Catatan permintaan untuk proses belajar tersimpan di komputer ini saja (bisa dimatikan atau dihapus di panel Skills & Memory). Catatan itu
+baru dikirim ke model peninjau setelah Anda melihat isinya dan menekan tombol kirim. Pemeriksaan update hanya mengambil berkas dari GitHub.
 
 ## Melepas add-in
 

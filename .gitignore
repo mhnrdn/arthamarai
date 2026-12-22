@@ -1,6 +1,7 @@
 # Sertifikat dan kunci: jangan pernah diunggah
 *.pfx
 *.pem
+!kunci-publik.pem
 *.key
 *.crt
 *.cer
@@ -16,3 +17,5 @@ usulan-ikon/
 log/
 node_modules/
 *.zip
+rilis/keluar/
+.update/

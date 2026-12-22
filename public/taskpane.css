@@ -180,3 +180,33 @@ button.secondary {
 
 .send:disabled { opacity: 0.4; cursor: default; }
 .send.stop { background: var(--danger); }
+
+/* Skills & Memory, pita pemberitahuan, menu "/" */
+.settings { max-height: 78vh; overflow-y: auto; flex: none; }
+.settings textarea {
+  font: inherit; width: 100%; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); resize: vertical;
+}
+#knowBody { display: flex; flex-direction: column; gap: 10px; }
+#knowBody h3 { margin: 6px 0 0; font-size: 13px; }
+#knowBody .row > input { flex: 1; min-width: 0; }
+#knowBody details { display: flex; flex-direction: column; border-top: 1px solid var(--border); padding-top: 10px; }
+#knowBody details > *:not(summary) { margin-top: 10px; }
+#knowBody summary { cursor: pointer; font-weight: 600; }
+.k-pesan { color: var(--accent); overflow-wrap: anywhere; }
+.k-pesan:empty { display: none; }
+.k-daftar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.k-daftar li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.k-teks { flex: 1; min-width: 140px; overflow-wrap: anywhere; }
+.k-aksi { display: flex; gap: 4px; }
+.k-kartu { background: var(--warn-soft); border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.pita {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; font-size: 12px;
+  background: var(--accent-soft); border-bottom: 1px solid var(--border);
+}
+.pita > span:first-child { flex: 1; min-width: 150px; white-space: pre-wrap; }
+.pita button.small-btn:not(.secondary) { background: var(--accent); color: #fff; border: none; border-radius: 6px; }
+.pita .tutup { background: none; border: none; color: var(--muted); font-size: 15px; }
+.slash { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); overflow: hidden; }
+.slash button { text-align: left; background: none; border: none; color: var(--text); padding: 6px 10px; }
+.slash button:hover { background: var(--accent-soft); }

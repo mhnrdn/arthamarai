@@ -1,6 +1,7 @@
 // Server lokal untuk add-in "ArthamarAI".
 // - Menyajikan file panel (folder public/) lewat HTTPS di https://localhost:3210
 // - Meneruskan /api/* ke 9Router (default http://localhost:20128/v1)
+// - Menyimpan skills, memory, dan bahan belajar lewat /local/* (lihat lokal.js), dan memasang update (update.js)
 // Tanpa dependensi npm. Sertifikat diambil dari office-addin-dev-certs.
 //
 // Pemakaian:  node server.js            (HTTPS, untuk Excel)
@@ -11,7 +12,10 @@ const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const lokal = require("./lokal.js");
+const update = require("./update.js");
 
+const VERSION = update.versiSekarang();
 const PORT = Number(process.env.PORT || 3210);
 const UPSTREAM = new URL(process.env.NINEROUTER_URL || "http://localhost:20128/v1");
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -131,8 +135,59 @@ function serveStatic(req, res) {
   });
 }
 
+function bacaBody(req) {
+  return new Promise((ok, gagal) => {
+    const potong = [];
+    let n = 0;
+    req.on("data", (d) => {
+      n += d.length;
+      if (n > 1024 * 1024) return gagal(new lokal.Salah("Data terlalu besar."));
+      potong.push(d);
+    });
+    req.on("error", gagal);
+    req.on("end", () => {
+      try {
+        ok(n ? JSON.parse(Buffer.concat(potong).toString("utf8")) : {});
+      } catch (e) {
+        gagal(new lokal.Salah("Data bukan JSON yang valid."));
+      }
+    });
+  });
+}
+
+const RUTE_LOKAL = {
+  ...lokal.RUTE,
+  "GET /versi": () => ({ version: VERSION, hasil: update.hasilTerakhir() }),
+  "GET /update": (q) => update.cek(q.paksa === "1"),
+  "POST /update": async () => {
+    const r = await update.pasang({ port: PORT, http: USE_HTTP });
+    setTimeout(() => process.exit(0), 500); // terap-update.js melanjutkan
+    return r;
+  },
+};
+
+// Data lokal hanya untuk panel sendiri. POST wajib JSON, supaya situs lain tidak bisa mengirim tanpa izin CORS.
+async function localApi(req, res) {
+  const u = new URL(req.url, "http://x");
+  const host = String(req.headers.host || "").replace(/:\d+$/, "");
+  const json = /^application\/json\b/.test(req.headers["content-type"] || "");
+  if (!allowedOrigin(req) || !["localhost", "127.0.0.1", "[::1]"].includes(host) || (req.method === "POST" && !json)) {
+    return sendJson(res, 403, { error: "Ditolak: hanya panel add-in yang boleh memakai server ini." });
+  }
+  const fn = Object.hasOwn(RUTE_LOKAL, `${req.method} ${u.pathname.slice("/local".length)}`) && RUTE_LOKAL[`${req.method} ${u.pathname.slice("/local".length)}`];
+  if (!fn) return sendJson(res, 404, { error: "Tidak ditemukan." });
+  try {
+    const arg = req.method === "POST" ? await bacaBody(req) : Object.fromEntries(u.searchParams);
+    sendJson(res, 200, await fn(arg));
+  } catch (e) {
+    if (!(e instanceof lokal.Salah)) console.error(e);
+    sendJson(res, 400, { error: e.message });
+  }
+}
+
 function handler(req, res) {
-  if (req.url === "/health") return sendJson(res, 200, { ok: true, upstream: UPSTREAM.href });
+  if (req.url === "/health") return sendJson(res, 200, { ok: true, version: VERSION, pid: process.pid, upstream: UPSTREAM.href });
+  if (req.url.startsWith("/local/")) return localApi(req, res);
   if (req.url.startsWith("/api/")) return proxy(req, res);
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405);

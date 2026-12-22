@@ -17,6 +17,9 @@
       <button id="btnNew" class="icon-btn" title="Percakapan baru" aria-label="Percakapan baru">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
       </button>
+      <button id="btnKnowledge" class="icon-btn" title="Skills & Memory" aria-label="Skills dan Memory">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button id="btnHistory" class="icon-btn" title="Riwayat percakapan" aria-label="Riwayat percakapan">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3v5h5M12 7v5l3 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -25,6 +28,8 @@
       </button>
     </div>
   </header>
+
+  <div id="banner"></div>
 
   <section id="settings" class="settings" hidden>
     <h2>Pengaturan</h2>
@@ -71,6 +76,11 @@
       <button id="btnTest" class="secondary">Tes koneksi</button>
     </div>
     <p id="settingsMsg" class="muted"></p>
+    <div class="row">
+      <span id="appVersion" class="small"></span>
+      <button id="btnUpdate" class="secondary small-btn">Periksa update</button>
+      <span id="updateStatus" class="small muted"></span>
+    </div>
     <p class="muted small">Pengaturan disimpan hanya di komputer ini. Data workbook yang dibaca AI dikirim ke penyedia API yang aktif (9Router atau penyedia lain yang Anda isi).</p>
   </section>
 
@@ -83,6 +93,12 @@
     <p class="muted small">Tersimpan di komputer ini (maks. 30 percakapan terakhir). File lampiran tidak ikut tersimpan.</p>
   </section>
 
+  <section id="knowledge" class="settings knowledge" hidden>
+    <h2>Skills & Memory</h2>
+    <p id="knowMsg" class="k-pesan" aria-live="polite"></p>
+    <div id="knowBody"></div>
+  </section>
+
   <main id="chat" class="chat" aria-live="polite">
     <div id="welcome" class="welcome">
       <h1>Halo! Ada yang bisa saya bantu di workbook ini?</h1>
@@ -91,7 +107,7 @@
         <button class="chip">Jelaskan isi workbook ini</button>
         <button class="chip">Ringkas data di seleksi saat ini</button>
         <button class="chip">Cari dan jelaskan error rumus di sheet aktif</button>
-        <button class="chip">Buat grafik dari data di seleksi</button>
+        <button class="chip">Periksa BQ/RAB di sheet aktif</button>
       </div>
     </div>
   </main>
@@ -99,12 +115,13 @@
   <footer class="composer">
     <div id="contextBar" class="context muted small"></div>
     <div id="attachList" class="attach-list"></div>
+    <div id="slashMenu" class="slash" hidden></div>
     <div class="input-wrap">
       <button id="btnAttach" class="icon-btn attach" title="Lampirkan gambar atau file (PNG, JPG, CSV, TXT, JSON, Excel). Screenshot bisa langsung ditempel dengan Ctrl+V." aria-label="Lampirkan file">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <input id="fileInput" type="file" multiple hidden />
-      <textarea id="input" rows="2" placeholder="Tanya atau minta sesuatu… (Enter kirim, Shift+Enter baris baru)"></textarea>
+      <textarea id="input" rows="2" placeholder="Tanya atau minta sesuatu… (ketik / untuk memilih skill)"></textarea>
       <button id="btnSend" class="send" title="Kirim" aria-label="Kirim">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 12l16-8-6 16-2-7-8-1z" fill="currentColor"/></svg>
       </button>
@@ -119,6 +136,9 @@
   <script src="attachments.js"></script>
   <script src="tools.js"></script>
   <script src="tools-extra.js"></script>
+  <script src="lokal-api.js"></script>
+  <script src="tools-qs.js"></script>
+  <script src="pengetahuan.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>

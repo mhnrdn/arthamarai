@@ -47,6 +47,14 @@ Di Pengaturan ArthamarAI, klik "+ Penyedia baru" lalu pilih alamat dari kolom
 Alamat API, mis. OpenRouter (https://openrouter.ai/api/v1), atau Command Code
 (https://api.commandcode.ai/provider/v1, hanya untuk paket GOAT ke atas).
 
+UPDATE
+Kalau ada versi baru, pemberitahuan muncul di atas panel ArthamarAI. Klik Update,
+tunggu sampai panel terbuka lagi. Tidak perlu memasang ulang.
+
+SKILLS & MEMORY
+Klik ikon buku di atas panel, atau ketik / di kolom chat untuk memilih skill.
+Data pribadi Anda ada di %USERPROFILE%\.arthamarai
+
 MELEPAS
 Buka folder %LOCALAPPDATA%\Programs\ArthamarAI, lalu klik dua kali Lepas.cmd.
 (Data dan akun 9Router di %APPDATA%\9router tidak ikut terhapus.)
