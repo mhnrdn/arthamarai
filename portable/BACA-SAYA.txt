@@ -1,0 +1,67 @@
+ARTHAMARAI - Add-in Excel (paket portable)
+==========================================
+
+Paket ini sudah membawa semua yang dibutuhkan:
+- Node.js lengkap (node, npm, npx)
+- 9Router
+- add-in ArthamarAI
+Komputer tujuan TIDAK perlu memasang Node.js atau 9Router sendiri.
+
+SYARAT
+- Windows 10/11, akun dengan hak administrator
+- Microsoft Excel desktop (Microsoft 365 atau Excel 2016 ke atas)
+- Internet
+
+CARA PASANG
+1. Ekstrak SELURUH isi ZIP ke sebuah folder (klik kanan > Extract All).
+   Jangan menjalankan dari dalam jendela ZIP.
+2. Klik dua kali  Pasang.cmd
+3. Pilih YES pada "Security Warning" (sertifikat) dan pada permintaan izin
+   administrator (UAC, untuk folder bersama katalog add-in).
+4. Di akhir pemasangan, dashboard 9Router terbuka di browser:
+   - buat password / login ke dashboard 9Router,
+   - sambungkan provider Anda (mis. Command Code),
+   - buat atau salin API key 9Router (menu Endpoint / API Keys).
+5. Tutup semua jendela Excel, lalu buka lagi.
+6. SEKALI SAJA: Home > Add-ins > More Add-ins > tab SHARED FOLDER >
+   pilih ArthamarAI > Add. Setelah itu tombol ArthamarAI selalu ada di tab Home.
+7. Di panel ArthamarAI, klik ikon roda gigi (Pengaturan):
+   - Penyedia API: pilih "9Router (lokal)"
+   - API key: tempel API key 9Router dari langkah 4
+   - klik "Muat daftar model", pilih model, "Tes koneksi", lalu "Simpan".
+
+Yang menyala otomatis setiap kali Anda masuk (login) ke Windows:
+- 9Router      di http://localhost:20128  (hanya bisa diakses dari komputer ini)
+- server ArthamarAI di https://localhost:3210
+Keduanya berjalan di latar belakang, tanpa jendela (9Router mungkin menampilkan
+ikon kecil di dekat jam). Kalau panel Excel error sesaat setelah login, tunggu
+beberapa detik lalu klik Retry.
+Perintah 9router, node, dan npm bisa dipakai di jendela CMD baru.
+Dashboard 9Router: http://localhost:20128/dashboard
+
+Setelah dipasang, folder hasil ekstrak boleh dihapus.
+Semua terpasang di:  %LOCALAPPDATA%\Programs\ArthamarAI
+
+PENYEDIA LAIN (TANPA 9ROUTER)
+Di Pengaturan ArthamarAI, klik "+ Penyedia baru" lalu pilih alamat dari kolom
+Alamat API, mis. OpenRouter (https://openrouter.ai/api/v1), atau Command Code
+(https://api.commandcode.ai/provider/v1, hanya untuk paket GOAT ke atas).
+
+MELEPAS
+Buka folder %LOCALAPPDATA%\Programs\ArthamarAI, lalu klik dua kali Lepas.cmd.
+(Data dan akun 9Router di %APPDATA%\9router tidak ikut terhapus.)
+
+JIKA ADA MASALAH
+- Tombol tidak muncul: Home > Add-ins > More Add-ins > Shared Folder.
+- Panel kosong / 9Router tidak menjawab: buka %LOCALAPPDATA%\Programs\ArthamarAI
+  lalu klik dua kali Nyalakan-Ulang.cmd. (Matikan.cmd untuk mematikan server.)
+- Catatan error ada di folder "log" di lokasi yang sama.
+- Atau jalankan Pasang.cmd sekali lagi.
+
+JIKA SEBELUMNYA SUDAH MEMASANG "TEAMNUR"
+Cukup jalankan Pasang.cmd. Instalasi TeaMNur lama dibersihkan otomatis,
+lalu di Excel tambahkan ArthamarAI dari tab SHARED FOLDER sekali lagi.
+
+PRIVASI
+API key disimpan hanya di komputer ini. Isi workbook yang dibaca AI
+dikirim ke penyedia API yang Anda pilih.

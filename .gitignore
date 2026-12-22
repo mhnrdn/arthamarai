@@ -1,0 +1,18 @@
+# Sertifikat dan kunci: jangan pernah diunggah
+*.pfx
+*.pem
+*.key
+*.crt
+*.cer
+cert-pass.txt
+ca-thumbprint.txt
+.env*
+
+# Catatan internal
+RENCANA*
+usulan-ikon/
+
+# Hasil jalan dan build
+log/
+node_modules/
+*.zip

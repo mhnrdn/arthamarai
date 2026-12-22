@@ -1,0 +1,1076 @@
+/* global Office, ExcelTools, renderMarkdown */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const MAX_STEPS = 30;
+  const MAX_TOOL_RESULT_CHARS = 30000;
+
+  // ---------- pengaturan ----------
+  const store = {
+    get: (k, d) => {
+      const v = localStorage.getItem("asel." + k);
+      return v === null ? d : v;
+    },
+    set: (k, v) => localStorage.setItem("asel." + k, v),
+  };
+  // ---------- profil penyedia API ----------
+  // Setiap profil: { id, name, baseUrl ("" = 9Router lokal lewat server), apiKey, model }
+  function loadProfiles() {
+    let list = [];
+    try {
+      list = JSON.parse(store.get("profiles", "[]")) || [];
+    } catch (e) {
+      list = [];
+    }
+    if (!list.length) {
+      // Migrasi dari pengaturan lama (satu API key + model 9Router).
+      list = [{ id: "p9r", name: "9Router (lokal)", baseUrl: "", apiKey: store.get("apiKey", ""), model: store.get("model", "") }];
+      store.set("profiles", JSON.stringify(list));
+      store.set("activeProfile", "p9r");
+    }
+    return list;
+  }
+  const profiles = {
+    all: loadProfiles,
+    save(list) {
+      store.set("profiles", JSON.stringify(list));
+    },
+    get active() {
+      const list = loadProfiles();
+      return list.find((p) => p.id === store.get("activeProfile", "")) || list[0];
+    },
+    setActive(id) {
+      store.set("activeProfile", id);
+    },
+    update(id, patch) {
+      const list = loadProfiles();
+      const p = list.find((x) => x.id === id);
+      if (p) Object.assign(p, patch);
+      this.save(list);
+    },
+  };
+  const settings = {
+    get apiKey() { return profiles.active.apiKey || ""; },
+    get model() { return profiles.active.model || ""; },
+    get baseUrl() { return profiles.active.baseUrl || ""; },
+    get providerName() { return profiles.active.name || "penyedia API"; },
+    get approve() { return store.get("approve", "0") === "1"; },
+    get temperature() { return Number(store.get("temperature", "0.2")); },
+  };
+
+  // ---------- state ----------
+  let inExcel = false;
+  let messages = [];
+  let busy = false;
+  let controller = null;
+  let pendingNotes = [];
+  let pendingAttachments = []; // lampiran yang akan ikut di pesan berikutnya
+  let convId = null;
+  let workbookName = "";
+
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function systemPrompt() {
+    return [
+      "You are ArthamarAI, an expert spreadsheet assistant working inside Microsoft Excel through tools.",
+      "Always reply in the same language the user writes in (usually Indonesian).",
+      "",
+      "How to work:",
+      "- If you don't know the workbook structure, call get_workbook_overview first. Read the relevant ranges before you explain or change them; never guess cell contents.",
+      "- When you explain numbers or formulas, cite the exact cells (e.g. Sheet1!C12).",
+      "- When you build or change models, write real Excel formulas (English function names, comma separators) instead of hardcoded results, so dependencies keep working.",
+      "- To explain how a number is calculated, use trace_formula with direction 'precedents' (depth 2-3 for deeper chains). Before changing an input/assumption, or deleting/moving data, use trace_formula with 'dependents' to see what will be affected, and tell the user.",
+      "- Before overwriting cells that already contain data, make sure that is what the user wants. Prefer writing to empty areas or new sheets for new outputs.",
+      "- delete_cells and delete_sheet always ask the user for approval; explain why before calling them.",
+      "- Tidying/formatting requests: you have tools for page setup & printing (page_setup: margins in cm, paper size, orientation, fit to page, print titles, header/footer), sheets (manage_sheet: rename, tab color, hide, move, copy), hide/group rows & columns, copy formats (copy_range what='formats'), cell styles and text rotation (format_range), hyperlinks, named ranges, sheet protection (no passwords: tell the user to add one manually if wanted), comments, find & replace, remove duplicates, autofill, table and chart changes, and inserting attached images (e.g. a logo).",
+      "- To 'tidy up' (merapikan) a sheet: read it first, then apply consistent formatting in few calls (header style, borders, number formats, alignment, column widths, freeze header row), and summarise what you changed.",
+      "- Indonesian paper names: 'F4' = Folio; 'kertas A4' = A4. Margins the user gives in cm go directly into the *_cm parameters.",
+      "- Files the user attaches appear in <attachment> blocks (only the beginning if large). Use read_attachment to read more and import_attachment to load CSV/Excel data into the workbook. Don't retype large files with write_range.",
+      "",
+      "Images / screenshots (<image> tags; the image itself is attached to the message):",
+      "- When the user asks you to follow, copy or recreate what is in a screenshot (a table, form, report layout, format), first look carefully and briefly describe what you see: the structure (title, header rows, columns, totals), merged cells, colors, borders, fonts, number formats and alignment.",
+      "- Unless the user says where, build it on a new sheet (create_sheet) or in an empty area, never over existing data.",
+      "- Build in this order: 1) write_range for all text, numbers and formulas (use real formulas for totals/calculations you can infer, e.g. =SUM()); 2) merge_cells for titles and grouped headers; 3) format_range for fonts, fills (estimate hex colors from the image), borders (border_sides/style/weight), alignment and number formats; 4) set_sheet_layout for column widths and row heights (estimate from the image: 1 px ≈ 0.75 pt) and gridlines (hide them if the screenshot shows none).",
+      "- Combine adjacent cells with the same formatting into one format_range call instead of formatting cell by cell.",
+      "- If text in the image is unreadable, use a clear placeholder and tell the user. At the end, list what you could not reproduce exactly.",
+      "- Keep changes minimal and targeted. After making changes, briefly list what you changed and where.",
+      "- For large data, read in parts and summarise; don't dump huge tables into the chat.",
+      "- Use Markdown for answers: short paragraphs, bullet lists, and small tables when helpful.",
+      "- The user can undo most changes with the 'Batalkan' button shown under each change.",
+      "",
+      `Today's date: ${new Date().toISOString().slice(0, 10)}.`,
+    ].join("\n");
+  }
+
+  function clearChatView() {
+    $("chat").querySelectorAll(".msg, .tool, .thinking, .notice").forEach((el) => el.remove());
+  }
+
+  function resetConversation() {
+    messages = [{ role: "system", content: systemPrompt() }];
+    pendingNotes = [];
+    pendingAttachments = [];
+    convId = newId();
+    if (window.Attachments) Attachments.clear();
+    renderAttachChips();
+    clearChatView();
+    $("welcome").hidden = false;
+  }
+
+  // ---------- riwayat percakapan (localStorage) ----------
+  const HISTORY_MAX = 30;
+  const PERSIST_TOOL_CHARS = 4000;
+
+  function loadIndex() {
+    try {
+      return JSON.parse(store.get("convIndex", "[]")) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveIndex(idx) {
+    store.set("convIndex", JSON.stringify(idx));
+  }
+
+  // Isi pesan bisa berupa teks atau array bagian (teks + gambar).
+  function textOf(content) {
+    if (Array.isArray(content)) {
+      return content
+        .filter((p) => p && p.type === "text")
+        .map((p) => p.text)
+        .join("\n");
+    }
+    return String(content || "");
+  }
+
+  function userDisplayText(content) {
+    const s = textOf(content);
+    const cut = s.search(/\n\n<(attachment|context|image)[\s>]/);
+    return (cut >= 0 ? s.slice(0, cut) : s).trim();
+  }
+
+  function attachmentNamesIn(content) {
+    return [...textOf(content).matchAll(/<(?:attachment|image) name="([^"]*)"/g)].map((m) => m[1]);
+  }
+
+  function saveConversation() {
+    const real = messages.filter((m) => m.role !== "system");
+    if (!real.length) return;
+    const firstUser = real.find((m) => m.role === "user");
+    const title = (userDisplayText(firstUser && firstUser.content) || "Percakapan").slice(0, 80);
+    // Persingkat hasil alat & lampiran supaya muat di penyimpanan lokal.
+    const slim = real.map((m) => {
+      if (m.role === "user" && Array.isArray(m.content)) {
+        // Gambar tidak disimpan (terlalu besar); sisakan penandanya saja.
+        m = {
+          ...m,
+          content: textOf(m.content).replace(/<image ([^>]*?)\/>/g, '<image $1 note="gambar tidak disimpan di riwayat"/>'),
+        };
+      }
+      if (m.role === "tool" && m.content.length > PERSIST_TOOL_CHARS) {
+        return { ...m, content: m.content.slice(0, PERSIST_TOOL_CHARS) + "…[dipotong saat disimpan]" };
+      }
+      if (m.role === "user" && m.content.length > 8000) {
+        return {
+          ...m,
+          content: m.content.replace(/(<attachment [^>]*>\n)([\s\S]*?)(\n<\/attachment>)/g, (all, a, body, z) =>
+            a + body.slice(0, 2000) + "\n[... isi lampiran dipotong saat disimpan; file asli tidak tersedia lagi]" + z
+          ),
+        };
+      }
+      return m;
+    });
+    let idx = loadIndex().filter((x) => x.id !== convId);
+    idx.unshift({ id: convId, title, workbook: workbookName, updated: Date.now() });
+    const dropped = idx.slice(HISTORY_MAX);
+    idx = idx.slice(0, HISTORY_MAX);
+    dropped.forEach((x) => localStorage.removeItem("asel.conv." + x.id));
+    const data = JSON.stringify(slim);
+    for (;;) {
+      try {
+        store.set("conv." + convId, data);
+        saveIndex(idx);
+        return;
+      } catch (e) {
+        // penyimpanan penuh: hapus percakapan tertua lalu coba lagi
+        const old = idx.length > 1 ? idx.pop() : null;
+        if (!old) return;
+        localStorage.removeItem("asel.conv." + old.id);
+      }
+    }
+  }
+
+  function deleteConversation(id) {
+    localStorage.removeItem("asel.conv." + id);
+    saveIndex(loadIndex().filter((x) => x.id !== id));
+    if (id === convId) resetConversation();
+    renderHistory();
+  }
+
+  function openConversation(id) {
+    let saved;
+    try {
+      saved = JSON.parse(store.get("conv." + id, "null"));
+    } catch (e) {
+      saved = null;
+    }
+    if (!saved) {
+      deleteConversation(id);
+      return;
+    }
+    if (busy && controller) controller.abort();
+    resetConversation();
+    convId = id;
+    messages = [{ role: "system", content: systemPrompt() }, ...saved];
+    renderFromMessages();
+    $("history").hidden = true;
+  }
+
+  function renderFromMessages() {
+    clearChatView();
+    $("welcome").hidden = true;
+    let hadAttachments = false;
+    const toolResults = {};
+    messages.forEach((m) => {
+      if (m.role === "tool") toolResults[m.tool_call_id] = m.content;
+    });
+    for (const m of messages) {
+      if (m.role === "user") {
+        const names = attachmentNamesIn(m.content);
+        if (names.length) hadAttachments = true;
+        addUser(userDisplayText(m.content), names);
+      } else if (m.role === "assistant") {
+        if (m.content) addEl("msg assistant", renderMarkdown(m.content));
+        for (const tc of m.tool_calls || []) {
+          let args = {};
+          try {
+            args = JSON.parse(tc.function.arguments || "{}");
+          } catch (e) {
+            /* abaikan */
+          }
+          const card = toolCard(tc.function.name, args);
+          const res = toolResults[tc.id] || "";
+          const failed = /^\{"error"/.test(res);
+          card.className = card.className.replace("running", failed ? "fail" : "ok");
+          card.querySelector(".res").textContent = "Hasil: " + res.slice(0, 4000);
+        }
+      }
+    }
+    const n = document.createElement("div");
+    n.className = "notice";
+    n.textContent =
+      "Percakapan dipulihkan. Tombol Batalkan dari sesi sebelumnya tidak tersedia" +
+      (hadAttachments ? ", dan file atau gambar lampiran perlu dilampirkan ulang bila dibutuhkan." : ".");
+    $("chat").insertBefore(n, $("chat").children[1] || null);
+    scrollDown();
+  }
+
+  function renderHistory() {
+    const list = $("historyList");
+    list.innerHTML = "";
+    const idx = loadIndex();
+    if (!idx.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "Belum ada riwayat.";
+      list.appendChild(li);
+      return;
+    }
+    for (const item of idx) {
+      const li = document.createElement("li");
+      if (item.id === convId) li.className = "current";
+      const main = document.createElement("div");
+      main.className = "h-main";
+      const t = document.createElement("div");
+      t.className = "h-title";
+      t.textContent = item.title;
+      const meta = document.createElement("div");
+      meta.className = "h-meta";
+      const d = new Date(item.updated);
+      meta.textContent =
+        d.toLocaleDateString("id-ID", { day: "numeric", month: "short" }) +
+        " " +
+        d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) +
+        (item.workbook ? " · " + item.workbook : "");
+      main.append(t, meta);
+      const del = document.createElement("button");
+      del.className = "h-del";
+      del.title = "Hapus percakapan ini";
+      del.setAttribute("aria-label", "Hapus percakapan ini");
+      del.textContent = "×";
+      del.onclick = (e) => {
+        e.stopPropagation();
+        deleteConversation(item.id);
+      };
+      li.onclick = () => openConversation(item.id);
+      li.append(main, del);
+      list.appendChild(li);
+    }
+  }
+
+  // ---------- lampiran ----------
+  function formatSize(n) {
+    return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(0) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  }
+
+  function renderAttachChips() {
+    const box = $("attachList");
+    if (!box) return;
+    box.innerHTML = "";
+    for (const p of pendingAttachments) {
+      const chip = document.createElement("span");
+      chip.className = "att-chip" + (p.loading ? " loading" : "");
+      if (p.att && p.att.kind === "image") {
+        const th = document.createElement("img");
+        th.className = "att-thumb";
+        th.src = p.att.dataUrl;
+        th.alt = "";
+        chip.appendChild(th);
+      }
+      const nm = document.createElement("span");
+      nm.className = "att-name";
+      nm.textContent = p.name;
+      const info = document.createElement("span");
+      info.className = "att-info";
+      info.textContent = p.loading ? "membaca…" : p.att ? formatSize(p.att.size) + (p.att.summary ? " · " + p.att.summary : "") : "";
+      const x = document.createElement("button");
+      x.textContent = "×";
+      x.title = "Hapus lampiran";
+      x.setAttribute("aria-label", "Hapus lampiran " + p.name);
+      x.onclick = () => {
+        pendingAttachments = pendingAttachments.filter((q) => q !== p);
+        if (p.att) Attachments.remove(p.att.name);
+        renderAttachChips();
+      };
+      chip.append(nm, info, x);
+      box.appendChild(chip);
+    }
+  }
+
+  async function addFiles(files) {
+    for (const file of files) {
+      const p = { name: file.name, loading: true, att: null };
+      pendingAttachments.push(p);
+      renderAttachChips();
+      try {
+        p.att = await Attachments.addFile(file);
+        p.name = p.att.name;
+        p.loading = false;
+      } catch (e) {
+        pendingAttachments = pendingAttachments.filter((q) => q !== p);
+        addError(e.message || String(e));
+      }
+      renderAttachChips();
+    }
+  }
+
+  // ---------- UI helper ----------
+  function scrollDown() {
+    const c = $("chat");
+    c.scrollTop = c.scrollHeight;
+  }
+
+  function addEl(cls, html) {
+    $("welcome").hidden = true;
+    const el = document.createElement("div");
+    el.className = cls;
+    if (html !== undefined) el.innerHTML = html;
+    $("chat").appendChild(el);
+    scrollDown();
+    return el;
+  }
+
+  function addUser(text, attachmentNames, images) {
+    const el = addEl("msg user");
+    el.textContent = text;
+    for (const im of images || []) {
+      const img = document.createElement("img");
+      img.className = "msg-image";
+      img.src = im.dataUrl;
+      img.alt = im.name;
+      img.title = im.name;
+      el.appendChild(img);
+    }
+    const shown = new Set((images || []).map((i) => i.name));
+    for (const n of (attachmentNames || []).filter((x) => !shown.has(x))) {
+      const line = document.createElement("span");
+      line.className = "att-line";
+      line.textContent = "📎 " + n;
+      el.appendChild(line);
+    }
+  }
+
+  function addError(text) {
+    const el = addEl("msg error");
+    el.textContent = text;
+  }
+
+  function setBusy(b) {
+    busy = b;
+    $("btnSend").hidden = b;
+    $("btnStop").hidden = !b;
+    $("input").disabled = false;
+  }
+
+  function updateModelBadge() {
+    const v = settings.model ? modelVision(settings.model) : null;
+    $("modelBadge").textContent = settings.model
+      ? (profiles.all().length > 1 ? settings.providerName + " · " : "") + "Model: " + settings.model + (v === true ? " · bisa membaca gambar" : v === false ? " · tanpa gambar" : "")
+      : "Belum memilih model — buka Pengaturan";
+  }
+
+  async function updateContextBar() {
+    if (!inExcel) {
+      $("contextBar").textContent = "Mode pratinjau (di luar Excel): alat workbook nonaktif.";
+      return;
+    }
+    try {
+      const c = await ExcelTools.getContext();
+      $("contextBar").textContent = `Sheet: ${c.sheet}` + (c.selection ? ` · Seleksi: ${c.selection.split("!").pop()}` : "");
+    } catch (e) {
+      $("contextBar").textContent = "";
+    }
+  }
+
+  // ---------- panggilan ke penyedia API (lewat server lokal) ----------
+  function authHeaders() {
+    const h = { "Content-Type": "application/json" };
+    if (settings.apiKey) h.Authorization = "Bearer " + settings.apiKey;
+    if (settings.baseUrl) h["X-Upstream-Base"] = settings.baseUrl;
+    return h;
+  }
+
+  async function readError(res) {
+    const text = await res.text();
+    try {
+      const j = JSON.parse(text);
+      return (j.error && (j.error.message || j.error)) || j.message || text;
+    } catch (e) {
+      return text || res.statusText;
+    }
+  }
+
+  // Mengirim permintaan streaming dan mengumpulkan hasilnya.
+  // onText(fullText) dipanggil setiap ada potongan teks baru.
+  async function callModel(onText, onReasoning) {
+    const body = {
+      model: settings.model,
+      messages,
+      stream: true,
+      temperature: settings.temperature,
+    };
+    if (inExcel) {
+      body.tools = ExcelTools.definitions;
+      body.tool_choice = "auto";
+    }
+    const res = await fetch("/api/chat/completions", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`${settings.providerName} (${res.status}): ${await readError(res)}`);
+
+    const msg = { role: "assistant", content: "", reasoning: "", tool_calls: [] };
+    const ctype = res.headers.get("content-type") || "";
+
+    if (!ctype.includes("text/event-stream")) {
+      // Penyedia yang tidak mendukung streaming: respons JSON biasa.
+      const j = await res.json();
+      if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+      const m = (j.choices && j.choices[0] && j.choices[0].message) || {};
+      msg.content = m.content || "";
+      msg.reasoning = m.reasoning_content || "";
+      msg.tool_calls = m.tool_calls || [];
+      if (msg.content) onText(msg.content);
+      return msg;
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (!data || data === "[DONE]") continue;
+        let chunk;
+        try {
+          chunk = JSON.parse(data);
+        } catch (e) {
+          continue;
+        }
+        if (chunk.error) throw new Error(chunk.error.message || JSON.stringify(chunk.error));
+        const delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+        if (!delta) continue;
+        if (delta.reasoning_content || delta.reasoning) {
+          msg.reasoning += delta.reasoning_content || delta.reasoning;
+          onReasoning();
+        }
+        if (delta.content) {
+          msg.content += delta.content;
+          onText(msg.content);
+        }
+        for (const tc of delta.tool_calls || []) {
+          const i = tc.index ?? msg.tool_calls.length;
+          const slot = (msg.tool_calls[i] = msg.tool_calls[i] || {
+            id: "",
+            type: "function",
+            function: { name: "", arguments: "" },
+          });
+          if (tc.id) slot.id = tc.id;
+          if (tc.function && tc.function.name) slot.function.name += tc.function.name;
+          if (tc.function && tc.function.arguments) slot.function.arguments += tc.function.arguments;
+        }
+      }
+    }
+    msg.tool_calls = msg.tool_calls.filter(Boolean).map((tc, i) => ({ ...tc, id: tc.id || `call_${Date.now()}_${i}` }));
+    return msg;
+  }
+
+  // ---------- kartu alat ----------
+  function toolCard(name, args) {
+    const mutating = ExcelTools.isMutating(name);
+    const el = addEl("tool running" + (mutating ? " mutating" : ""));
+    el.innerHTML = `<div class="tool-head"><span class="dot"></span><span class="tool-title"></span></div>
+      <div class="tool-detail"></div>
+      <details><summary>Detail</summary><pre class="args"></pre><pre class="res"></pre></details>
+      <div class="card-actions"></div>`;
+    el.querySelector(".tool-title").textContent = ExcelTools.describe(name, args);
+    el.querySelector(".args").textContent = "Input: " + JSON.stringify(args, null, 1);
+    return el;
+  }
+
+  function askApproval(card) {
+    card.classList.add("pending-approval");
+    card.querySelector(".tool-detail").textContent = "Menunggu persetujuan Anda…";
+    const actions = card.querySelector(".card-actions");
+    return new Promise((resolve) => {
+      const yes = document.createElement("button");
+      yes.textContent = "Setujui";
+      const no = document.createElement("button");
+      no.textContent = "Tolak";
+      no.className = "secondary";
+      const done = (v) => {
+        actions.innerHTML = "";
+        card.classList.remove("pending-approval");
+        card.querySelector(".tool-detail").textContent = "";
+        controller.signal.removeEventListener("abort", onAbort);
+        resolve(v);
+      };
+      const onAbort = () => done(false);
+      controller.signal.addEventListener("abort", onAbort);
+      yes.onclick = () => done(true);
+      no.onclick = () => done(false);
+      actions.append(yes, no);
+      scrollDown();
+    });
+  }
+
+  function addUndo(card, undo, summary) {
+    const actions = card.querySelector(".card-actions");
+    const btn = document.createElement("button");
+    btn.textContent = "Batalkan";
+    btn.className = "secondary";
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        await undo();
+        card.querySelector(".tool-detail").textContent = "Perubahan dibatalkan.";
+        btn.remove();
+        pendingNotes.push(`The user undid this change: ${summary}.`);
+        updateContextBar();
+      } catch (e) {
+        btn.disabled = false;
+        card.querySelector(".tool-detail").textContent = "Gagal membatalkan: " + (e.message || e);
+      }
+    };
+    actions.appendChild(btn);
+  }
+
+  async function executeTool(tc) {
+    const name = tc.function.name;
+    let args = {};
+    let parseError = null;
+    try {
+      args = tc.function.arguments ? JSON.parse(tc.function.arguments) : {};
+    } catch (e) {
+      parseError = "Argumen alat bukan JSON yang valid: " + e.message;
+    }
+    const card = toolCard(name, args);
+    let content;
+
+    if (parseError) {
+      content = { error: parseError };
+      card.className = card.className.replace("running", "fail");
+    } else if (
+      ((ExcelTools.isMutating(name) && settings.approve) || ExcelTools.alwaysApprove(name)) &&
+      !(await askApproval(card))
+    ) {
+      content = { error: "The user rejected this change. Do not retry it unless the user asks." };
+      card.className = card.className.replace("running", "fail");
+      card.querySelector(".tool-detail").textContent = "Ditolak.";
+    } else {
+      const out = await ExcelTools.run(name, args);
+      content = out.result;
+      card.className = card.className.replace("running", out.ok ? "ok" : "fail");
+      if (!out.ok) card.querySelector(".tool-detail").textContent = out.result.error;
+      else if (out.summary) card.querySelector(".tool-detail").textContent = out.summary;
+      if (out.ok && out.undo) addUndo(card, out.undo, out.summary || name);
+    }
+
+    let text = JSON.stringify(content);
+    if (text.length > MAX_TOOL_RESULT_CHARS) {
+      text = text.slice(0, MAX_TOOL_RESULT_CHARS) + "…[dipotong; baca range yang lebih kecil]";
+    }
+    card.querySelector(".res").textContent = "Hasil: " + text.slice(0, 4000);
+    messages.push({ role: "tool", tool_call_id: tc.id, content: text });
+  }
+
+  // Pastikan setiap tool_call punya jawaban (mis. setelah dihentikan di tengah jalan).
+  function repairHistory() {
+    for (let i = 0; i < messages.length; i++) {
+      const m = messages[i];
+      if (m.role !== "assistant" || !m.tool_calls) continue;
+      const answered = new Set();
+      for (let j = i + 1; j < messages.length && messages[j].role === "tool"; j++) answered.add(messages[j].tool_call_id);
+      const missing = m.tool_calls.filter((tc) => !answered.has(tc.id));
+      let insertAt = i + 1 + answered.size;
+      for (const tc of missing) {
+        messages.splice(insertAt++, 0, { role: "tool", tool_call_id: tc.id, content: '{"error":"Cancelled by the user."}' });
+      }
+    }
+  }
+
+  // ---------- alur percakapan ----------
+  async function send(text) {
+    text = text.trim();
+    if (busy) return;
+    if (pendingAttachments.some((p) => p.loading)) {
+      addError("Tunggu sampai lampiran selesai dibaca.");
+      return;
+    }
+    const atts = pendingAttachments.map((p) => p.att).filter(Boolean);
+    const images = atts.filter((a) => a.kind === "image");
+    if (!text && !atts.length) return;
+    if (!text) text = images.length === atts.length ? "Lihat gambar yang saya lampirkan." : "Lihat file yang saya lampirkan.";
+    if (!settings.model) {
+      openSettings("Pilih model dulu.");
+      return;
+    }
+    if (images.length && modelVision(settings.model) === false) {
+      addError(
+        `Model "${settings.model}" tidak bisa membaca gambar. Buka Pengaturan dan pilih model bertanda "bisa membaca gambar", lalu kirim lagi.`
+      );
+      return;
+    }
+    addUser(text, atts.map((a) => a.name), images);
+    $("input").value = "";
+    autoresize();
+    pendingAttachments = [];
+    renderAttachChips();
+
+    let content = text;
+    for (const att of atts) content += "\n\n" + Attachments.messageBlock(att);
+    const extras = [...pendingNotes];
+    pendingNotes = [];
+    if (inExcel) {
+      try {
+        const c = await ExcelTools.getContext();
+        extras.push(`Active sheet: ${c.sheet}. Current selection: ${c.selection || "(none)"}.`);
+      } catch (e) {
+        /* abaikan */
+      }
+    }
+    if (extras.length) content += `\n\n<context>\n${extras.join("\n")}\n</context>`;
+    if (images.length) {
+      messages.push({
+        role: "user",
+        content: [
+          { type: "text", text: content },
+          ...images.map((im) => ({ type: "image_url", image_url: { url: im.dataUrl } })),
+        ],
+      });
+    } else {
+      messages.push({ role: "user", content });
+    }
+
+    controller = new AbortController();
+    setBusy(true);
+    try {
+      for (let step = 0; step < MAX_STEPS; step++) {
+        const thinking = addEl("thinking", "Berpikir…");
+        let bubble = null;
+        let pending = false;
+        let latest = "";
+        const onText = (full) => {
+          latest = full;
+          if (!bubble) {
+            thinking.remove();
+            bubble = addEl("msg assistant");
+          }
+          if (!pending) {
+            pending = true;
+            requestAnimationFrame(() => {
+              pending = false;
+              bubble.innerHTML = renderMarkdown(latest);
+              scrollDown();
+            });
+          }
+        };
+        const onReasoning = () => {
+          thinking.textContent = "Berpikir…";
+        };
+
+        let msg;
+        try {
+          msg = await callModel(onText, onReasoning);
+        } finally {
+          thinking.remove();
+        }
+        if (bubble) bubble.innerHTML = renderMarkdown(msg.content);
+
+        const stored = { role: "assistant", content: msg.content || null };
+        if (msg.reasoning) stored.reasoning_content = msg.reasoning;
+        if (msg.tool_calls.length) stored.tool_calls = msg.tool_calls;
+        messages.push(stored);
+
+        if (!msg.tool_calls.length) {
+          if (!msg.content) addEl("msg assistant muted", "<p><em>(Model tidak memberi jawaban.)</em></p>");
+          break;
+        }
+        for (const tc of msg.tool_calls) {
+          if (controller.signal.aborted) break;
+          await executeTool(tc);
+        }
+        if (controller.signal.aborted) break;
+        updateContextBar();
+        if (step === MAX_STEPS - 1) addError("Berhenti: terlalu banyak langkah dalam satu permintaan.");
+      }
+    } catch (e) {
+      if (e.name === "AbortError") addEl("msg assistant muted", "<p><em>Dihentikan.</em></p>");
+      else addError(e.message || String(e));
+    } finally {
+      repairHistory();
+      saveConversation();
+      setBusy(false);
+      controller = null;
+      updateContextBar();
+      $("input").focus();
+    }
+  }
+
+  // ---------- pengaturan UI ----------
+  function renderProfileSelect() {
+    const sel = $("profile");
+    const act = profiles.active;
+    sel.innerHTML = "";
+    for (const p of profiles.all()) {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = p.name || "(tanpa nama)";
+      if (p.id === act.id) o.selected = true;
+      sel.appendChild(o);
+    }
+    $("profileName").value = act.name || "";
+    $("baseUrl").value = act.baseUrl || "";
+    $("apiKey").value = act.apiKey || "";
+    $("model").value = act.model || "";
+    $("btnDelProfile").disabled = profiles.all().length < 2;
+  }
+
+  function formToProfile() {
+    profiles.update(profiles.active.id, {
+      name: $("profileName").value.trim() || "Penyedia",
+      baseUrl: $("baseUrl").value.trim().replace(/\/+$/, ""),
+      apiKey: $("apiKey").value.trim(),
+      model: $("model").value.trim(),
+    });
+  }
+
+  function switchProfile(id) {
+    formToProfile();
+    profiles.setActive(id);
+    renderProfileSelect();
+    $("modelList").innerHTML = "";
+    $("modelStatus").textContent = "";
+    updateVisionHint();
+    updateModelBadge();
+    if (settings.apiKey || !settings.baseUrl) loadModels();
+  }
+
+  function addProfile() {
+    formToProfile();
+    const list = profiles.all();
+    const id = "p" + Date.now().toString(36);
+    list.push({ id, name: "Penyedia baru", baseUrl: "", apiKey: "", model: "" });
+    profiles.save(list);
+    profiles.setActive(id);
+    renderProfileSelect();
+    $("modelList").innerHTML = "";
+    $("modelStatus").textContent = "";
+    $("settingsMsg").textContent = "Isi nama, alamat API, dan API key penyedia, lalu klik Muat daftar model.";
+    $("profileName").focus();
+    $("profileName").select();
+  }
+
+  function deleteProfile() {
+    const list = profiles.all();
+    if (list.length < 2) return;
+    const act = profiles.active;
+    if (!confirm(`Hapus penyedia "${act.name}" beserta API key-nya dari panel ini?`)) return;
+    const rest = list.filter((p) => p.id !== act.id);
+    profiles.save(rest);
+    try {
+      localStorage.removeItem("asel.modelCaps." + act.id);
+    } catch (e) {}
+    profiles.setActive(rest[0].id);
+    renderProfileSelect();
+    $("modelList").innerHTML = "";
+    updateVisionHint();
+    updateModelBadge();
+    loadModels();
+  }
+
+  function openSettings(msg) {
+    $("settings").hidden = false;
+    renderProfileSelect();
+    $("approve").checked = settings.approve;
+    $("temperature").value = settings.temperature;
+    $("settingsMsg").textContent = msg || "";
+    updateVisionHint();
+    if (!$("modelList").children.length) loadModels();
+  }
+
+  function saveSettings() {
+    formToProfile();
+    renderProfileSelect();
+    store.set("approve", $("approve").checked ? "1" : "0");
+    store.set("temperature", String($("temperature").value || "0.2"));
+    updateModelBadge();
+  }
+
+  // ---------- kemampuan model (vision) ----------
+  function modelCaps() {
+    try {
+      return JSON.parse(store.get("modelCaps." + profiles.active.id, "{}")) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  // true = bisa membaca gambar, false = tidak, null = tidak diketahui
+  function modelVision(id) {
+    const c = modelCaps()[id];
+    if (!c || c.vision === undefined || c.vision === null) return null;
+    return !!c.vision;
+  }
+
+  async function fetchModels() {
+    const res = await fetch("/api/models", { headers: authHeaders() });
+    if (!res.ok) throw new Error(await readError(res));
+    const j = await res.json();
+    const caps = {};
+    for (const m of j.data || []) {
+      const c = m.capabilities || {};
+      // Model yang tidak melayani /chat/completions (mis. hanya /messages) tidak bisa dipakai panel.
+      const eps = Array.isArray(m.supported_endpoints) ? m.supported_endpoints : null;
+      if (eps && !eps.includes("/chat/completions")) {
+        m.capabilities = Object.assign({}, c, { tools: false });
+      }
+      caps[m.id] = { tools: m.capabilities ? m.capabilities.tools : c.tools, vision: c.vision };
+    }
+    store.set("modelCaps." + profiles.active.id, JSON.stringify(caps));
+    return j.data || [];
+  }
+
+  function updateVisionHint() {
+    const el = $("modelVision");
+    if (!el) return;
+    const v = modelVision($("model").value.trim());
+    el.textContent =
+      v === true ? "✓ Model ini bisa membaca gambar/screenshot." : v === false ? "Model ini tidak bisa membaca gambar." : "";
+    el.className = "small " + (v === true ? "ok-text" : "muted");
+  }
+
+  async function loadModels() {
+    // Pakai isian formulir saat ini (alamat/key yang baru diketik) untuk memuat model.
+    if (!$("settings").hidden) formToProfile();
+    $("modelStatus").textContent = "Memuat…";
+    try {
+      const all = await fetchModels();
+      const list = all.filter((m) => !m.capabilities || m.capabilities.tools !== false);
+      const dl = $("modelList");
+      dl.innerHTML = "";
+      let vis = 0;
+      for (const m of list) {
+        const o = document.createElement("option");
+        o.value = m.id;
+        if (m.capabilities && m.capabilities.vision) {
+          o.label = "bisa membaca gambar";
+          vis++;
+        }
+        dl.appendChild(o);
+      }
+      const visKnown = list.some((m) => m.capabilities && m.capabilities.vision !== undefined);
+      $("modelStatus").textContent = visKnown
+        ? `${list.length} model mendukung tools, ${vis} bisa membaca gambar`
+        : `${list.length} model tersedia`;
+      updateVisionHint();
+      updateModelBadge();
+    } catch (e) {
+      $("modelStatus").textContent = "Gagal: " + (e.message || e);
+    }
+  }
+
+  async function testConnection() {
+    saveSettings();
+    const out = $("settingsMsg");
+    if (!settings.model) {
+      out.textContent = "Isi model dulu.";
+      return;
+    }
+    out.textContent = "Menguji…";
+    try {
+      const res = await fetch("/api/chat/completions", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          model: settings.model,
+          messages: [{ role: "user", content: "Reply with the single word: OK" }],
+          max_tokens: 20,
+          stream: false,
+        }),
+      });
+      if (!res.ok) throw new Error(`(${res.status}) ${await readError(res)}`);
+      const j = await res.json();
+      const reply = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      out.textContent = "Berhasil terhubung. Jawaban model: " + String(reply || "(kosong)").slice(0, 80);
+    } catch (e) {
+      out.textContent = "Gagal: " + (e.message || e);
+    }
+  }
+
+  function autoresize() {
+    const t = $("input");
+    t.style.height = "auto";
+    t.style.height = Math.min(t.scrollHeight, 160) + "px";
+  }
+
+  // ---------- inisialisasi ----------
+  function init() {
+    resetConversation();
+    updateModelBadge();
+    updateContextBar();
+
+    $("btnSend").onclick = () => send($("input").value);
+    $("btnStop").onclick = () => controller && controller.abort();
+    $("btnNew").onclick = () => {
+      if (busy && controller) controller.abort();
+      resetConversation();
+    };
+    $("btnSettings").onclick = () => {
+      $("history").hidden = true;
+      if ($("settings").hidden) openSettings();
+      else $("settings").hidden = true;
+    };
+    $("btnHistory").onclick = () => {
+      $("settings").hidden = true;
+      if ($("history").hidden) {
+        renderHistory();
+        $("history").hidden = false;
+      } else $("history").hidden = true;
+    };
+    $("btnClearHistory").onclick = () => {
+      if (!confirm("Hapus semua riwayat percakapan di komputer ini?")) return;
+      loadIndex().forEach((x) => localStorage.removeItem("asel.conv." + x.id));
+      saveIndex([]);
+      renderHistory();
+    };
+
+    // lampiran: tombol, pilih file, seret & lepas, tempel file
+    $("fileInput").accept = Attachments.accept;
+    $("btnAttach").onclick = () => $("fileInput").click();
+    $("fileInput").onchange = (e) => {
+      addFiles([...e.target.files]);
+      e.target.value = "";
+    };
+    document.addEventListener("dragover", (e) => e.preventDefault());
+    document.addEventListener("drop", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer && e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]);
+    });
+    $("input").addEventListener("paste", (e) => {
+      const files = e.clipboardData && [...e.clipboardData.files];
+      if (files && files.length) {
+        e.preventDefault();
+        addFiles(files);
+      }
+    });
+    $("btnSaveSettings").onclick = () => {
+      saveSettings();
+      $("settingsMsg").textContent = "Tersimpan.";
+      setTimeout(() => ($("settings").hidden = true), 500);
+    };
+    $("btnLoadModels").onclick = loadModels;
+    $("profile").addEventListener("change", (e) => switchProfile(e.target.value));
+    $("btnAddProfile").onclick = addProfile;
+    $("baseUrl").addEventListener("change", () => {
+      const known = { "api.commandcode.ai": "Command Code", "openrouter.ai": "OpenRouter", "localhost:20128": "9Router (lokal)" };
+      const name = $("profileName").value.trim();
+      if (name && name !== "Penyedia baru") return;
+      for (const [host, label] of Object.entries(known)) if ($("baseUrl").value.includes(host)) $("profileName").value = label;
+    });
+    $("btnDelProfile").onclick = deleteProfile;
+    $("model").addEventListener("input", updateVisionHint);
+    // Ambil kemampuan model (mis. vision) di latar belakang.
+    fetchModels()
+      .then(updateModelBadge)
+      .catch(() => {});
+    $("btnTest").onclick = testConnection;
+    $("input").addEventListener("input", autoresize);
+    $("input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        send($("input").value);
+      }
+    });
+    document.querySelectorAll(".chip").forEach((c) => (c.onclick = () => send(c.textContent)));
+
+    if (!settings.model || !settings.apiKey) openSettings("Isi API key penyedia dan pilih model untuk mulai.");
+  }
+
+  let started = false;
+  function start(host) {
+    if (started) return;
+    started = true;
+    inExcel = !!(window.Office && host === Office.HostType.Excel);
+    if (inExcel) {
+      try {
+        const url = Office.context.document.url || "";
+        workbookName = decodeURIComponent(url.split(/[\\/]/).pop() || "") || "Workbook belum disimpan";
+      } catch (e) {
+        workbookName = "";
+      }
+    }
+    init();
+    if (inExcel) {
+      Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, () => updateContextBar());
+    }
+  }
+
+  if (window.Office && Office.onReady) {
+    Office.onReady((info) => start(info && info.host));
+  } else {
+    // office.js tidak termuat (mis. tidak ada internet): jalankan tanpa alat Excel.
+    start(null);
+  }
+})();

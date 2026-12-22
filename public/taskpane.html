@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ArthamarAI</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="taskpane.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/icon-64.png" alt="" width="26" height="26" />
+      <span>ArthamarAI</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnNew" class="icon-btn" title="Percakapan baru" aria-label="Percakapan baru">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btnHistory" class="icon-btn" title="Riwayat percakapan" aria-label="Riwayat percakapan">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3v5h5M12 7v5l3 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btnSettings" class="icon-btn" title="Pengaturan" aria-label="Pengaturan">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section id="settings" class="settings" hidden>
+    <h2>Pengaturan</h2>
+    <label>Penyedia API
+      <select id="profile"></select>
+    </label>
+    <div class="row">
+      <button id="btnAddProfile" class="secondary">+ Penyedia baru</button>
+      <button id="btnDelProfile" class="secondary">Hapus penyedia</button>
+    </div>
+    <label>Nama penyedia
+      <input id="profileName" placeholder="mis. Command Code" />
+    </label>
+    <label>Alamat API (base URL, format OpenAI)
+      <input id="baseUrl" list="baseUrlList" autocomplete="off" placeholder="Kosongkan = 9Router lokal (http://localhost:20128/v1)" />
+      <datalist id="baseUrlList">
+        <option value="https://api.commandcode.ai/provider/v1" label="Command Code"></option>
+        <option value="https://openrouter.ai/api/v1" label="OpenRouter"></option>
+        <option value="http://localhost:20128/v1" label="9Router lokal"></option>
+      </datalist>
+      <span class="small muted">Klik kolom ini untuk memilih alamat siap pakai (mis. Command Code), atau ketik alamat lain berformat OpenAI.</span>
+    </label>
+    <label>API key
+      <input id="apiKey" type="password" autocomplete="off" placeholder="Tempel API key dari penyedia ini" />
+    </label>
+    <label>Model
+      <input id="model" list="modelList" placeholder="Pilih atau ketik nama model" />
+      <datalist id="modelList"></datalist>
+      <span id="modelVision" class="small muted"></span>
+    </label>
+    <div class="row">
+      <button id="btnLoadModels" class="secondary">Muat daftar model</button>
+      <span id="modelStatus" class="muted"></span>
+    </div>
+    <label class="check">
+      <input id="approve" type="checkbox" />
+      Minta persetujuan sebelum AI mengubah workbook
+    </label>
+    <label>Temperature
+      <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.2" />
+    </label>
+    <div class="row">
+      <button id="btnSaveSettings">Simpan</button>
+      <button id="btnTest" class="secondary">Tes koneksi</button>
+    </div>
+    <p id="settingsMsg" class="muted"></p>
+    <p class="muted small">Pengaturan disimpan hanya di komputer ini. Data workbook yang dibaca AI dikirim ke penyedia API yang aktif (9Router atau penyedia lain yang Anda isi).</p>
+  </section>
+
+  <section id="history" class="settings history" hidden>
+    <div class="row space">
+      <h2>Riwayat percakapan</h2>
+      <button id="btnClearHistory" class="secondary small-btn">Hapus semua</button>
+    </div>
+    <ul id="historyList" class="history-list"></ul>
+    <p class="muted small">Tersimpan di komputer ini (maks. 30 percakapan terakhir). File lampiran tidak ikut tersimpan.</p>
+  </section>
+
+  <main id="chat" class="chat" aria-live="polite">
+    <div id="welcome" class="welcome">
+      <h1>Halo! Ada yang bisa saya bantu di workbook ini?</h1>
+      <p class="muted">Saya bisa membaca sheet, menjelaskan rumus, mengisi data, membuat tabel, grafik, dan pivot table.</p>
+      <div class="suggestions">
+        <button class="chip">Jelaskan isi workbook ini</button>
+        <button class="chip">Ringkas data di seleksi saat ini</button>
+        <button class="chip">Cari dan jelaskan error rumus di sheet aktif</button>
+        <button class="chip">Buat grafik dari data di seleksi</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="composer">
+    <div id="contextBar" class="context muted small"></div>
+    <div id="attachList" class="attach-list"></div>
+    <div class="input-wrap">
+      <button id="btnAttach" class="icon-btn attach" title="Lampirkan gambar atau file (PNG, JPG, CSV, TXT, JSON, Excel). Screenshot bisa langsung ditempel dengan Ctrl+V." aria-label="Lampirkan file">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <input id="fileInput" type="file" multiple hidden />
+      <textarea id="input" rows="2" placeholder="Tanya atau minta sesuatu… (Enter kirim, Shift+Enter baris baru)"></textarea>
+      <button id="btnSend" class="send" title="Kirim" aria-label="Kirim">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 12l16-8-6 16-2-7-8-1z" fill="currentColor"/></svg>
+      </button>
+      <button id="btnStop" class="send stop" title="Hentikan" aria-label="Hentikan" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div id="modelBadge" class="muted small"></div>
+  </footer>
+
+  <script src="markdown.js"></script>
+  <script src="attachments.js"></script>
+  <script src="tools.js"></script>
+  <script src="tools-extra.js"></script>
+  <script src="taskpane.js"></script>
+</body>
+</html>

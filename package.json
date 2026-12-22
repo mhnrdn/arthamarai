@@ -1,0 +1,11 @@
+{
+  "name": "asisten-sel-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Add-in Excel: asisten AI yang memakai 9Router lokal",
+  "scripts": {
+    "start": "node server.js",
+    "start:http": "node server.js --http",
+    "certs": "npx --yes office-addin-dev-certs install"
+  }
+}
