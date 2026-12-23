@@ -281,7 +281,7 @@
   }
 
   async function bukaPratinjau() {
-    if (!belajar.bahan.length) return pesan("Belum ada bahan belajar. Pakai ArthamarAI dulu seperti biasa.");
+    if (!belajar.bahan.length) return pesan("Belum ada bahan belajar. Pakai Dikon dulu seperti biasa.");
     const { teks, dipakai } = await susunTinjauan();
     const { profil, model } = peninjau();
     const ta = el("textarea", { rows: 12, "aria-label": "Isi yang akan dikirim" });
@@ -352,7 +352,7 @@
     kata.value = app.store.get("kataSamaran", "");
     const kumpul = el("input", { type: "checkbox" });
     kumpul.checked = app.store.get("kumpulkan", "1") === "1";
-    const folder = el("input", { placeholder: "mis. C:\\Users\\...\\OneDrive - Kantor\\ArthamarAI" });
+    const folder = el("input", { placeholder: "mis. C:\\Users\\...\\OneDrive - Kantor\\Dikon" });
     const db = el("input", { placeholder: "Lokasi file ahsp_kemenpu_2026.db" });
     const status = el("span", { class: "small muted" });
     isi.addEventListener("toggle", async () => {

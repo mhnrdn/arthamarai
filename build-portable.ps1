@@ -1,14 +1,14 @@
-# Membuat paket ZIP portable ArthamarAI: Node.js lengkap (node + npm) dan 9Router ikut di dalamnya.
+# Membuat paket ZIP portable Dikon: Node.js lengkap (node + npm) dan 9Router ikut di dalamnya.
 # Pemakaian:  powershell -ExecutionPolicy Bypass -File .\build-portable.ps1 [-Out <file.zip>] [-Node <node.exe>] [-Tanpa9Router]
 param(
-  [string]$Out = (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "ArthamarAI-Portable.zip"),
+  [string]$Out = (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Dikon-Portable.zip"),
   [string]$Node = (Get-Command node -ErrorAction Stop).Source,
   [switch]$Tanpa9Router
 )
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $stage = Join-Path ([IO.Path]::GetTempPath()) ("asel-build-" + [guid]::NewGuid().ToString("N"))
-$pkg = Join-Path $stage "ArthamarAI"
+$pkg = Join-Path $stage "Dikon"
 
 New-Item -ItemType Directory -Force -Path (Join-Path $pkg "app"), (Join-Path $pkg "runtime") | Out-Null
 

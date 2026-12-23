@@ -1,11 +1,11 @@
-// Panggilan ke data lokal (skills, memory, AHSP, update) di server ArthamarAI.
+// Panggilan ke data lokal (skills, memory, AHSP, update) di server Dikon.
 (function () {
   async function panggil(path, opsi) {
     let res;
     try {
       res = await fetch("/local" + path, opsi);
     } catch (e) {
-      throw new Error("Server ArthamarAI tidak menjawab. Jalankan Nyalakan-Ulang.cmd.");
+      throw new Error("Server Dikon tidak menjawab. Jalankan Nyalakan-Ulang.cmd.");
     }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || `Server lokal menjawab ${res.status}.`);

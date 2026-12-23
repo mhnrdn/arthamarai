@@ -1,10 +1,10 @@
-ARTHAMARAI - Add-in Excel (paket portable)
+DIKON - Add-in Excel (paket portable)
 ==========================================
 
 Paket ini sudah membawa semua yang dibutuhkan:
 - Node.js lengkap (node, npm, npx)
 - 9Router
-- add-in ArthamarAI
+- add-in Dikon
 Komputer tujuan TIDAK perlu memasang Node.js atau 9Router sendiri.
 
 SYARAT
@@ -24,15 +24,15 @@ CARA PASANG
    - buat atau salin API key 9Router (menu Endpoint / API Keys).
 5. Tutup semua jendela Excel, lalu buka lagi.
 6. SEKALI SAJA: Home > Add-ins > More Add-ins > tab SHARED FOLDER >
-   pilih ArthamarAI > Add. Setelah itu tombol ArthamarAI selalu ada di tab Home.
-7. Di panel ArthamarAI, klik ikon roda gigi (Pengaturan):
+   pilih Dikon > Add. Setelah itu tombol Dikon selalu ada di tab Home.
+7. Di panel Dikon, klik ikon roda gigi (Pengaturan):
    - Penyedia API: pilih "9Router (lokal)"
    - API key: tempel API key 9Router dari langkah 4
    - klik "Muat daftar model", pilih model, "Tes koneksi", lalu "Simpan".
 
 Yang menyala otomatis setiap kali Anda masuk (login) ke Windows:
 - 9Router      di http://localhost:20128  (hanya bisa diakses dari komputer ini)
-- server ArthamarAI di https://localhost:3210
+- server Dikon di https://localhost:3210
 Keduanya berjalan di latar belakang, tanpa jendela (9Router mungkin menampilkan
 ikon kecil di dekat jam). Kalau panel Excel error sesaat setelah login, tunggu
 beberapa detik lalu klik Retry.
@@ -43,12 +43,12 @@ Setelah dipasang, folder hasil ekstrak boleh dihapus.
 Semua terpasang di:  %LOCALAPPDATA%\Programs\ArthamarAI
 
 PENYEDIA LAIN (TANPA 9ROUTER)
-Di Pengaturan ArthamarAI, klik "+ Penyedia baru" lalu pilih alamat dari kolom
+Di Pengaturan Dikon, klik "+ Penyedia baru" lalu pilih alamat dari kolom
 Alamat API, mis. OpenRouter (https://openrouter.ai/api/v1), atau Command Code
 (https://api.commandcode.ai/provider/v1, hanya untuk paket GOAT ke atas).
 
 UPDATE
-Kalau ada versi baru, pemberitahuan muncul di atas panel ArthamarAI. Klik Update,
+Kalau ada versi baru, pemberitahuan muncul di atas panel Dikon. Klik Update,
 tunggu sampai panel terbuka lagi. Tidak perlu memasang ulang.
 
 SKILLS & MEMORY
@@ -66,9 +66,14 @@ JIKA ADA MASALAH
 - Catatan error ada di folder "log" di lokasi yang sama.
 - Atau jalankan Pasang.cmd sekali lagi.
 
+JIKA SEBELUMNYA BERNAMA "ARTHAMARAI"
+Dikon adalah nama baru ArthamarAI. Cukup klik Update di panel; skills, memory,
+dan API key tetap ada. Kalau panel lama belum punya tombol Update, jalankan
+Pasang.cmd sekali. Folder pemasangan dan folder data memakai nama lama.
+
 JIKA SEBELUMNYA SUDAH MEMASANG "TEAMNUR"
 Cukup jalankan Pasang.cmd. Instalasi TeaMNur lama dibersihkan otomatis,
-lalu di Excel tambahkan ArthamarAI dari tab SHARED FOLDER sekali lagi.
+lalu di Excel tambahkan Dikon dari tab SHARED FOLDER sekali lagi.
 
 PRIVASI
 API key disimpan hanya di komputer ini. Isi workbook yang dibaca AI

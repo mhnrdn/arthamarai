@@ -1,6 +1,6 @@
 {
-  "name": "arthamarai",
-  "version": "1.4.0",
+  "name": "dikon",
+  "version": "1.4.1",
   "private": true,
   "description": "Add-in Excel: asisten AI yang memakai 9Router lokal",
   "scripts": {

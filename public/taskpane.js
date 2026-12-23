@@ -73,7 +73,7 @@
 
   function systemPrompt() {
     return [
-      "You are ArthamarAI, an expert spreadsheet assistant working inside Microsoft Excel through tools.",
+      "You are Dikon, an expert spreadsheet assistant working inside Microsoft Excel through tools.",
       "Always reply in the same language the user writes in (usually Indonesian).",
       "",
       "How to work:",

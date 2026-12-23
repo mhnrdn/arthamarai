@@ -1,7 +1,10 @@
-# ArthamarAI — Add-in Excel dengan 9Router
+# Dikon — Add-in Excel dengan 9Router
 
 Panel chat AI di samping Excel. AI bisa membaca, menganalisis, dan mengubah workbook Anda.
 Model AI-nya diambil dari **9Router** yang berjalan di laptop Anda (`http://localhost:20128/v1`).
+
+Sebelumnya bernama ArthamarAI. Folder data (`.arthamarai`), folder pemasangan, nama berkas update, dan alamat repositori sengaja
+tetap memakai nama lama supaya pemasangan yang sudah ada tetap menerima update.
 
 ## Kemampuan
 
@@ -136,7 +139,7 @@ Membuat rilis: naikkan `version.json`, jalankan `node rilis/buat-rilis.js "catat
    - memasang sertifikat HTTPS untuk `localhost`. Windows akan bertanya apakah sertifikat boleh dipasang; pilih **Yes**.
    - mendaftarkan add-in ke Excel.
 2. Jalankan **`start.cmd`**. Biarkan jendela hitamnya terbuka.
-3. Tutup lalu buka lagi Excel. Di tab **Home**, klik tombol **ArthamarAI** (paling kanan).
+3. Tutup lalu buka lagi Excel. Di tab **Home**, klik tombol **Dikon** (paling kanan).
 4. Di panel, buka **Pengaturan** (ikon roda gigi):
    - tempel **API key 9Router**,
    - pilih **Model**. Daftarnya hanya berisi model yang mendukung *tools*,
@@ -146,7 +149,7 @@ Membuat rilis: naikkan `version.json`, jalankan `node rilis/buat-rilis.js "catat
 
 1. Pastikan 9Router berjalan.
 2. Jalankan `start.cmd`. Supaya menyala otomatis setiap masuk ke Windows, jalankan sekali `powershell -ExecutionPolicy Bypass -File .\autostart.ps1` (hapus dengan `-Hapus`). Server lalu berjalan tanpa jendela; pakai `Nyalakan-Ulang.cmd` atau `Matikan.cmd` untuk mengaturnya, dan lihat `log\server.log` kalau ada error.
-3. Buka Excel, lalu klik **ArthamarAI**.
+3. Buka Excel, lalu klik **Dikon**.
 
 Contoh permintaan:
 - "Jelaskan isi workbook ini"
@@ -174,7 +177,7 @@ Buat paket ZIP yang membawa Node.js lengkap (node, npm) **dan 9Router** dari kom
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build-portable.ps1
 ```
-Hasilnya `Documents\ArthamarAI-Portable.zip` (sekitar 32 MB). Di komputer tujuan:
+Hasilnya `Documents\Dikon-Portable.zip` (sekitar 32 MB). Di komputer tujuan:
 1. Ekstrak ZIP.
 2. Klik dua kali `Pasang.cmd` dan pilih **Yes** pada peringatan sertifikat.
 3. Buka ulang Excel, lalu isi penyedia API di ⚙️ Pengaturan.

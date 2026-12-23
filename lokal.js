@@ -1,4 +1,4 @@
-// Data lokal ArthamarAI: skills, memory, bahan belajar, dan basis data AHSP.
+// Data lokal Dikon: skills, memory, bahan belajar, dan basis data AHSP.
 // Disimpan di %USERPROFILE%\.arthamarai (di luar folder program), jadi tidak ikut ZIP dan tidak hilang saat update.
 "use strict";
 const fs = require("fs");

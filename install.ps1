@@ -1,4 +1,4 @@
-# Pemasangan ArthamarAI (jalankan sekali, dari PowerShell biasa, bukan Administrator).
+# Pemasangan Dikon (jalankan sekali, dari PowerShell biasa, bukan Administrator).
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -22,4 +22,4 @@ Write-Host "Selesai." -ForegroundColor Green
 Write-Host "Langkah berikutnya:"
 Write-Host "  1. Jalankan start.cmd (biarkan jendelanya terbuka)."
 Write-Host "  2. Tutup lalu buka lagi Excel."
-Write-Host "  3. Di tab Home, klik tombol 'ArthamarAI'."
+Write-Host "  3. Di tab Home, klik tombol 'Dikon'."

@@ -1,10 +1,10 @@
-# Melepas ArthamarAI (paket portable). Dijalankan lewat Lepas.cmd di folder pemasangan.
+# Melepas Dikon (paket portable). Dijalankan lewat Lepas.cmd di folder pemasangan.
 $ErrorActionPreference = "Continue"
 $AddinId = "989c12b6-d456-4268-82e7-e67ee4a35e8c"
 $Target = $PSScriptRoot
 $app = Join-Path $Target "app"
 
-Write-Host "=== Melepas ArthamarAI ===" -ForegroundColor Green
+Write-Host "=== Melepas Dikon ===" -ForegroundColor Green
 
 # Hentikan server dari folder ini saja.
 Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
@@ -24,7 +24,7 @@ Write-Host "- Add-in dilepas dari Excel."
 
 Remove-Item (Join-Path ([Environment]::GetFolderPath("Startup")) "ArthamarAI (server).lnk") -ErrorAction SilentlyContinue
 Remove-Item (Join-Path ([Environment]::GetFolderPath("Startup")) "9Router (ArthamarAI).lnk") -ErrorAction SilentlyContinue
-Write-Host "- Autostart ArthamarAI dan 9Router dihapus."
+Write-Host "- Autostart Dikon dan 9Router dihapus."
 
 $rt = Join-Path $Target "runtime"
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")

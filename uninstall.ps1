@@ -1,4 +1,4 @@
-# Melepas ArthamarAI dari Excel.
+# Melepas Dikon dari Excel.
 #   powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 $addinId = "989c12b6-d456-4268-82e7-e67ee4a35e8c"
 reg.exe delete "HKCU\Software\Microsoft\Office\16.0\WEF\Developer" /v $addinId /f | Out-Null

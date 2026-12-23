@@ -1,4 +1,4 @@
-// Menjalankan server ArthamarAI atau 9Router di latar belakang (tanpa jendela), lalu langsung selesai.
+// Menjalankan server Dikon atau 9Router di latar belakang (tanpa jendela), lalu langsung selesai.
 //   node latar.js server
 //   node latar.js 9router <path cli.js> <port>
 // Pesan dan error program dicatat di folder "log" (ditulis ulang setiap kali dinyalakan).

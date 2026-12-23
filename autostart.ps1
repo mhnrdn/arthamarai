@@ -1,4 +1,4 @@
-# Menyalakan server ArthamarAI otomatis (di latar belakang, tanpa jendela) setiap masuk ke Windows.
+# Menyalakan server Dikon otomatis (di latar belakang, tanpa jendela) setiap masuk ke Windows.
 # Pasang:  powershell -ExecutionPolicy Bypass -File .\autostart.ps1
 # Hapus :  powershell -ExecutionPolicy Bypass -File .\autostart.ps1 -Hapus
 param([switch]$Hapus)
@@ -7,7 +7,7 @@ $lnkPath = Join-Path ([Environment]::GetFolderPath("Startup")) "ArthamarAI (serv
 
 if ($Hapus) {
   Remove-Item $lnkPath -ErrorAction SilentlyContinue
-  Write-Host "Autostart ArthamarAI dihapus."
+  Write-Host "Autostart Dikon dihapus."
   return
 }
 
@@ -19,7 +19,7 @@ $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($lnkPath)
 $lnk.TargetPath = $node
 $lnk.Arguments = "`"$latar`" server"
 $lnk.WorkingDirectory = $PSScriptRoot
-$lnk.Description = "Server lokal add-in Excel ArthamarAI"
+$lnk.Description = "Server lokal add-in Excel Dikon"
 $lnk.WindowStyle = 7  # diperkecil di taskbar
 $lnk.Save()
 Write-Host "Autostart dipasang: $lnkPath"

@@ -1,4 +1,4 @@
-// Server lokal untuk add-in "ArthamarAI".
+// Server lokal untuk add-in "Dikon".
 // - Menyajikan file panel (folder public/) lewat HTTPS di https://localhost:3210
 // - Meneruskan /api/* ke 9Router (default http://localhost:20128/v1)
 // - Menyimpan skills, memory, dan bahan belajar lewat /local/* (lihat lokal.js), dan memasang update (update.js)
@@ -233,7 +233,7 @@ server.on("error", (err) => {
 });
 server.listen(PORT, "127.0.0.1", () => {
   const scheme = USE_HTTP ? "http" : "https";
-  console.log(`ArthamarAI berjalan di ${scheme}://localhost:${PORT}`);
+  console.log(`Dikon berjalan di ${scheme}://localhost:${PORT}`);
   console.log(`Meneruskan /api ke 9Router: ${UPSTREAM.href} (atau ke penyedia yang dipilih di panel)`);
   if (!process.env.ARTHAMARAI_LATAR) console.log("Biarkan jendela ini terbuka selama memakai add-in di Excel. Tekan Ctrl+C untuk berhenti.");
 });

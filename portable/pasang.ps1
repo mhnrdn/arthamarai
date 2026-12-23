@@ -1,4 +1,4 @@
-# Pemasang ArthamarAI (paket portable, tanpa perlu Node.js/npm terpasang).
+# Pemasang Dikon (paket portable, tanpa perlu Node.js/npm terpasang).
 # Dijalankan lewat Pasang.cmd. -Uji: hanya untuk pengujian (tanpa sertifikat tepercaya, registry, dan autostart).
 param(
   [string]$Target = (Join-Path $env:LOCALAPPDATA "Programs\ArthamarAI"),
@@ -15,7 +15,7 @@ if (-not (Test-Path (Join-Path $src "runtime\node.exe"))) {
   throw "File paket tidak lengkap. Ekstrak dulu seluruh isi ZIP ke sebuah folder, lalu jalankan Pasang.cmd dari folder itu."
 }
 
-Write-Host "=== Memasang ArthamarAI ===" -ForegroundColor Green
+Write-Host "=== Memasang Dikon ===" -ForegroundColor Green
 Write-Host "Lokasi: $Target"
 
 # 0. Bersihkan instalasi lama bernama TeaMNur (nama sebelumnya), kalau ada.
@@ -156,7 +156,7 @@ if (-not $Uji) {
     $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
     $cmd = "Remove-SmbShare -Name 'TeaMNurCatalog' -Force -ErrorAction SilentlyContinue; " +
            "Remove-SmbShare -Name '$ShareName' -Force -ErrorAction SilentlyContinue; " +
-           "New-SmbShare -Name '$ShareName' -Path '$catalog' -ReadAccess '$me' -Description 'Katalog add-in Excel ArthamarAI' | Out-Null"
+           "New-SmbShare -Name '$ShareName' -Path '$catalog' -ReadAccess '$me' -Description 'Katalog add-in Excel Dikon' | Out-Null"
     $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
     try {
       Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -EncodedCommand $enc" -Verb RunAs -Wait -WindowStyle Hidden
@@ -212,8 +212,8 @@ function Buat-Autostart($nama, $argumen, $folder, $keterangan) {
 }
 
 $latar = Join-Path $app "latar.js"
-$lnkServer = Buat-Autostart "ArthamarAI (server)" "`"$latar`" server" $app "Server lokal add-in Excel ArthamarAI"
-Write-Host "     Server ArthamarAI menyala otomatis setiap masuk ke Windows."
+$lnkServer = Buat-Autostart "ArthamarAI (server)" "`"$latar`" server" $app "Server lokal add-in Excel Dikon"
+Write-Host "     Server Dikon menyala otomatis setiap masuk ke Windows."
 
 # 5. Jalankan server sekarang lewat shortcut yang sama, lalu periksa.
 Langkah "5/6  Menjalankan server..."
@@ -274,7 +274,7 @@ if (-not $has9) {
     Write-Host "     9Router sudah terpasang di komputer ini dan sudah menyala otomatis, jadi itu yang dipakai."
     if (-not $busy9) { Start-Process -FilePath (Join-Path $rt "node.exe") -ArgumentList "`"$latar`" 9router `"$cli9`" $Port9" -WorkingDirectory $rt -WindowStyle Hidden }
   } else {
-    $lnk9 = Buat-Autostart "9Router (ArthamarAI)" "`"$latar`" 9router `"$cli9`" $Port9" $rt "9Router untuk ArthamarAI"
+    $lnk9 = Buat-Autostart "9Router (ArthamarAI)" "`"$latar`" 9router `"$cli9`" $Port9" $rt "9Router untuk Dikon"
     Write-Host "     9Router menyala otomatis setiap masuk ke Windows."
     if ($busy9) { Write-Host "     Port $Port9 sedang dipakai; 9Router dari paket mulai dipakai setelah komputer dinyalakan ulang." -ForegroundColor Yellow }
     else { Start-Process -FilePath $lnk9 }
@@ -292,14 +292,14 @@ Write-Host ""
 Write-Host "=== Selesai ===" -ForegroundColor Green
 Write-Host "1. Tutup semua jendela Excel, lalu buka lagi."
 if ($viaCatalog) {
-  Write-Host "2. SEKALI SAJA: Home > Add-ins > More Add-ins > tab SHARED FOLDER > pilih ArthamarAI > Add."
-  Write-Host "   Setelah itu tombol ArthamarAI selalu ada di tab Home setiap Excel dibuka."
+  Write-Host "2. SEKALI SAJA: Home > Add-ins > More Add-ins > tab SHARED FOLDER > pilih Dikon > Add."
+  Write-Host "   Setelah itu tombol Dikon selalu ada di tab Home setiap Excel dibuka."
 } else {
-  Write-Host "2. Di tab Home, klik tombol 'ArthamarAI' (paling kanan)."
+  Write-Host "2. Di tab Home, klik tombol 'Dikon' (paling kanan)."
 }
 if ($has9 -and -not $Uji) {
   Write-Host "3. Di dashboard 9Router (sudah dibuka di browser): sambungkan provider Anda, lalu buat/salin API key 9Router."
-  Write-Host "4. Di panel ArthamarAI, klik ikon roda gigi: pilih penyedia '9Router (lokal)', tempel API key 9Router, Muat daftar model, pilih model, Simpan."
+  Write-Host "4. Di panel Dikon, klik ikon roda gigi: pilih penyedia '9Router (lokal)', tempel API key 9Router, Muat daftar model, pilih model, Simpan."
 } else {
   Write-Host "3. Di panel, klik ikon roda gigi: + Penyedia baru, isi Alamat API dan API key Anda, pilih model, Simpan."
 }

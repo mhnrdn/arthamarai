@@ -1,4 +1,4 @@
-# Mematikan atau menyalakan ulang server ArthamarAI (dan 9Router bawaan paket, kalau dipakai).
+# Mematikan atau menyalakan ulang server Dikon (dan 9Router bawaan paket, kalau dipakai).
 # Dijalankan lewat Nyalakan-Ulang.cmd atau Matikan.cmd.
 param([switch]$Matikan)
 $ErrorActionPreference = "Stop"
@@ -42,7 +42,7 @@ for ($i = 0; $i -lt 30 -and -not $ok; $i++) {
   Start-Sleep -Milliseconds 500
   $ok = [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
 }
-if ($ok) { Write-Host "Server ArthamarAI sudah menyala. Di panel Excel, klik Retry." -ForegroundColor Green }
+if ($ok) { Write-Host "Server Dikon sudah menyala. Di panel Excel, klik Retry." -ForegroundColor Green }
 else {
   Write-Host "Server belum menyala. Catatannya:" -ForegroundColor Yellow
   Get-Content (Join-Path $root "log\server.log") -ErrorAction SilentlyContinue

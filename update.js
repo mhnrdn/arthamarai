@@ -1,4 +1,4 @@
-// Pembaruan ArthamarAI dari GitHub Releases.
+// Pembaruan Dikon dari GitHub Releases.
 // Satu rilis berisi dua file: arthamarai-update.json (isi program) dan arthamarai-update.json.sig (tanda tangan Ed25519).
 // File hanya dipasang kalau tanda tangannya cocok dengan kunci-publik.pem dan versinya lebih baru.
 "use strict";
@@ -91,7 +91,7 @@ async function cek(paksa) {
 // Siapkan file baru, lalu serahkan pertukarannya ke terap-update.js karena server ini harus berhenti dulu.
 async function pasang({ port, http }) {
   const info = await cek(true);
-  if (!info.available) throw new Error("ArthamarAI sudah versi terbaru.");
+  if (!info.available) throw new Error("Dikon sudah versi terbaru.");
   const b = cache.bundle;
   fs.rmSync(WORK, { recursive: true, force: true });
   fs.mkdirSync(path.join(WORK, "baru"), { recursive: true });

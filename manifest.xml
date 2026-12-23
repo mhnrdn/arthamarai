@@ -5,11 +5,11 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>989c12b6-d456-4268-82e7-e67ee4a35e8c</Id>
-  <Version>1.4.0.0</Version>
+  <Version>1.4.1.0</Version>
   <ProviderName>Pribadi</ProviderName>
   <DefaultLocale>id-ID</DefaultLocale>
-  <DisplayName DefaultValue="ArthamarAI"/>
-  <Description DefaultValue="ArthamarAI: asisten AI untuk menganalisis, mengedit, dan merapikan workbook Excel, memakai API 9Router atau penyedia lain."/>
+  <DisplayName DefaultValue="Dikon"/>
+  <Description DefaultValue="Dikon: asisten AI untuk menganalisis, mengedit, dan merapikan workbook Excel, memakai API 9Router atau penyedia lain."/>
   <IconUrl DefaultValue="https://localhost:3210/assets/icon-32.png?v=4"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3210/assets/icon-64.png?v=4"/>
   <SupportUrl DefaultValue="https://localhost:3210/taskpane.html"/>
@@ -76,12 +76,12 @@
         <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://localhost:3210/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="ArthamarAI siap dipakai"/>
-        <bt:String id="Group.Label" DefaultValue="ArthamarAI"/>
-        <bt:String id="Button.Label" DefaultValue="ArthamarAI"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Dikon siap dipakai"/>
+        <bt:String id="Group.Label" DefaultValue="Dikon"/>
+        <bt:String id="Button.Label" DefaultValue="Dikon"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Klik tombol ArthamarAI di tab Home untuk membuka panel chat."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Klik tombol Dikon di tab Home untuk membuka panel chat."/>
         <bt:String id="Button.Tooltip" DefaultValue="Buka panel chat AI untuk membaca, menganalisis, dan mengedit workbook ini."/>
       </bt:LongStrings>
     </Resources>
