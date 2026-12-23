@@ -2,12 +2,36 @@
 /* global Lokal, Pengetahuan, Office */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const { el } = Pengetahuan;
+  const { el, pita } = Pengetahuan;
   const HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
   const dua = (n) => String(n).padStart(2, "0");
   const teksTgl = (d) => `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}`;
   const dariTeks = (t) => new Date(...t.split("-").map((n, i) => (i === 1 ? n - 1 : +n)));
   const indah = (t, opsi) => dariTeks(t).toLocaleDateString("id-ID", opsi || { weekday: "long", day: "numeric", month: "long" });
+
+  const PENJELASAN = "Dikon melihat file Excel yang sedang aktif setiap menit, juga saat panel ini tertutup. Yang disimpan: nama dan lokasi file, nama sheet, jam, dan jenis perubahan. Isi sel dan harga tidak disimpan. Catatan hanya ada di laptop ini dan tidak dikirim ke siapa pun.";
+
+  // Pencatatan menyala tanpa diminta, jadi pemilik laptop diberi tahu sampai pemberitahuannya ditutup.
+  async function beritahu() {
+    const KUNCI = "asel.agendaDiberitahu";
+    if (localStorage.getItem(KUNCI)) return;
+    const d = await Lokal.get("/agenda");
+    if (!d.atur.aktif) return;
+    const tutup = () => {
+      localStorage.setItem(KUNCI, "1");
+      p.remove();
+    };
+    const p = pita(
+      "Dikon mencatat file Excel yang Anda kerjakan untuk Agenda & Laporan. Catatannya hanya ada di laptop ini.",
+      tombol("Lihat", () => { tutup(); if ($("agenda").hidden) $("btnAgenda").click(); }, true),
+      tombol("Matikan", async () => {
+        await Lokal.post("/agenda/atur", { aktif: false });
+        tutup();
+        if (!$("agenda").hidden) await buka();
+      })
+    );
+    p.querySelector(".tutup").onclick = tutup;
+  }
 
   let data = null; // { bulan, atur, status, entri }
   let pilih = teksTgl(new Date()); // tanggal terpilih, atau "" = sebulan penuh
@@ -170,7 +194,7 @@
     if (!a.aktif) {
       return el("div", { class: "k-kartu" },
         el("strong", {}, "Pencatatan otomatis mati"),
-        el("p", { class: "small" }, "Kalau dinyalakan, Dikon melihat file Excel yang sedang aktif setiap menit, juga saat panel ini tertutup. Yang disimpan: nama dan lokasi file, nama sheet, jam, dan jenis perubahan. Isi sel dan harga tidak disimpan. Catatan hanya ada di laptop ini dan tidak dikirim ke siapa pun."),
+        el("p", { class: "small" }, "Anda mematikannya di laptop ini. " + PENJELASAN),
         el("div", { class: "row" }, tombol("Nyalakan pencatatan", () => kirim("atur", { aktif: true }), true)));
     }
     const abaikan = el("textarea", { rows: 2, placeholder: "mis. pribadi, gaji (pisahkan dengan koma)" });
@@ -178,6 +202,7 @@
     const ket = s.masalah ? s.masalah : s.terakhir ? `Mencatat: ${s.terakhir} (${s.waktu})` : "Pencatatan menyala. Menunggu file Excel yang terbuka.";
     return el("details", {}, el("summary", {}, "Pencatatan otomatis: menyala"),
       el("p", { class: "small muted" }, ket),
+      el("p", { class: "small muted" }, PENJELASAN),
       el("label", {}, "Jangan catat file atau folder yang mengandung kata", abaikan),
       el("div", { class: "row" }, tombol("Simpan", async () => { await kirim("atur", { abaikan: abaikan.value }); pesan("Tersimpan."); }, true), tombol("Matikan pencatatan", () => kirim("atur", { aktif: false }))));
   }
@@ -213,6 +238,7 @@
         else $("agenda").hidden = true;
       };
       for (const id of ["btnSettings", "btnHistory", "btnKnowledge"]) $(id).addEventListener("click", () => ($("agenda").hidden = true));
+      beritahu().catch((e) => console.warn(e));
     },
     // Beri tahu agenda alat QS mana yang dipakai, supaya aktivitasnya tidak perlu ditebak.
     alat(nama) {

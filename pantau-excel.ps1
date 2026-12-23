@@ -1,5 +1,5 @@
 # Membaca file Excel yang sedang aktif, untuk Agenda di Dikon. Hanya membaca, tidak mengubah apa pun.
-# Dijalankan server Dikon hanya kalau pencatatan dinyalakan pemilik laptop. Berhenti sendiri kalau server mati.
+# Dijalankan server Dikon selama pencatatan tidak dimatikan pemilik laptop. Berhenti sendiri kalau server mati.
 # Hasilnya dikirim ke server di komputer ini lewat stdout: satu baris JSON setiap jeda.
 param([int]$Induk, [int]$Jeda = 60)
 $ErrorActionPreference = "Stop"

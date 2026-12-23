@@ -52,8 +52,9 @@ Kalau ada versi baru, pemberitahuan muncul di atas panel Dikon. Klik Update,
 tunggu sampai panel terbuka lagi. Tidak perlu memasang ulang.
 
 AGENDA & LAPORAN BULANAN
-Klik ikon kalender di atas panel, lalu "Nyalakan pencatatan" kalau Anda mau
-memakainya. Catatan hanya ada di laptop ini. Centang agenda yang perlu
+Dikon otomatis mencatat file Excel yang Anda kerjakan (nama file, sheet, jam,
+dan jenis perubahan; isi sel tidak disimpan). Catatan hanya ada di laptop ini.
+Lihat atau matikan lewat ikon kalender di atas panel. Centang agenda yang perlu
 dilaporkan, lalu klik "Buat laporan Excel".
 
 SKILLS & MEMORY

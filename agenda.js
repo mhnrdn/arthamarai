@@ -1,5 +1,5 @@
 // Agenda: catatan harian file Excel yang dikerjakan, untuk laporan kegiatan bulanan.
-// Mati sampai pemilik laptop menyalakannya. Isi sel hanya dibandingkan di memori untuk mengenali jenis perubahan;
+// Menyala secara bawaan; panel memberi tahu pemilik laptop dan menyediakan tombol Matikan. Isi sel hanya dibandingkan di memori untuk mengenali jenis perubahan;
 // yang disimpan adalah nama dan lokasi file, nama sheet, jam, dan jumlah perubahan per jenis.
 "use strict";
 const fs = require("fs");
@@ -154,7 +154,7 @@ function tebak(e) {
 // ---------- penyimpanan: satu file per bulan ----------
 const namaFile = (bulan) => `agenda/${bulan}.json`;
 const bacaBulan = (bulan) => bacaJson(namaFile(bulan), { entri: [] });
-const atur = () => ({ aktif: false, nama: "", jabatan: "", abaikan: "", proyek: {}, ...bacaJson("agenda/pengaturan.json", {}) });
+const atur = () => ({ aktif: true, nama: "", jabatan: "", abaikan: "", proyek: {}, ...bacaJson("agenda/pengaturan.json", {}) });
 
 function tampil(e, a) {
   const p = e.manual ? null : kenaliProyek(e.path);

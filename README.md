@@ -114,7 +114,7 @@ Buka ikon buku di atas panel.
   selain itu AI menyebut halamannya untuk Anda cocokkan. Bina Marga (Lampiran V) belum bisa ditulis otomatis.
 
 ### Agenda dan laporan kegiatan
-Ikon kalender di atas panel. Pencatatan **mati** sampai pemilik laptop menyalakannya.
+Ikon kalender di atas panel. Pencatatan **menyala secara bawaan**; panel memberi tahu pemilik laptop, dan bisa dimatikan di tab ini.
 - Setiap menit Dikon membaca file Excel yang sedang aktif, juga saat panel tertutup, dan menulis agenda `PROYEK - aktivitas`.
 - Nama proyek diambil dari folder berpola `24-07 NAMA PROYEK`. Bisa diganti sekali untuk semua file di folder itu.
 - Aktivitas adalah tebakan dari nama file, sheet, dan jenis perubahan. Bisa diubah, dan kegiatan di luar Excel bisa ditambah sendiri.
