@@ -59,7 +59,7 @@ New-Item -ItemType Directory -Force -Path $Target | Out-Null
 foreach ($d in @("app", "runtime")) {
   Copy-Item -Path (Join-Path $src $d) -Destination $Target -Recurse -Force
 }
-foreach ($f in @("lepas.ps1", "Lepas.cmd", "layanan.ps1", "Nyalakan-Ulang.cmd", "Matikan.cmd", "BACA-SAYA.txt")) {
+foreach ($f in @("lepas.ps1", "Lepas.cmd", "layanan.ps1", "pantau-excel.ps1", "Nyalakan-Ulang.cmd", "Matikan.cmd", "BACA-SAYA.txt")) {
   Copy-Item -Path (Join-Path $src $f) -Destination $Target -Force
 }
 # Peluncur .vbs dari versi lama tidak dipakai lagi (kadang salah dideteksi antivirus).

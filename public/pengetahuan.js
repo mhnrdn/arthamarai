@@ -523,5 +523,5 @@
     return muat().then(ingatkanBelajar).catch((e) => console.warn(e));
   }
 
-  window.Pengetahuan = { mulai, prompt, bahan, skillDariPesan, pilihDariMenu, _uji: { samarkan, uraiUsulan } };
+  window.Pengetahuan = { el, mulai, prompt, bahan, skillDariPesan, pilihDariMenu, _uji: { samarkan, uraiUsulan } };
 })();

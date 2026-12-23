@@ -113,6 +113,15 @@ Buka ikon buku di atas panel.
   Berkas itu tidak termasuk di paket ini. Analisa hanya ditulis otomatis kalau koefisiennya cocok dengan teks halaman dokumen;
   selain itu AI menyebut halamannya untuk Anda cocokkan. Bina Marga (Lampiran V) belum bisa ditulis otomatis.
 
+### Agenda dan laporan kegiatan
+Ikon kalender di atas panel. Pencatatan **mati** sampai pemilik laptop menyalakannya.
+- Setiap menit Dikon membaca file Excel yang sedang aktif, juga saat panel tertutup, dan menulis agenda `PROYEK - aktivitas`.
+- Nama proyek diambil dari folder berpola `24-07 NAMA PROYEK`. Bisa diganti sekali untuk semua file di folder itu.
+- Aktivitas adalah tebakan dari nama file, sheet, dan jenis perubahan. Bisa diubah, dan kegiatan di luar Excel bisa ditambah sendiri.
+- Centang agenda yang perlu dilaporkan, lalu *Buat laporan Excel*. Hasilnya di `Documents\Laporan Dikon`.
+- Yang disimpan (di `%USERPROFILE%\.arthamarai\agenda`): nama dan lokasi file, nama sheet, jam, jumlah perubahan per jenis. Isi sel tidak
+  disimpan, dan tidak ada yang dikirim ke luar laptop. File atau folder tertentu bisa dikecualikan.
+
 ### Update
 Kalau ada versi baru, pita hijau muncul di atas panel: klik **Update**. Bisa juga lewat Pengaturan > *Periksa update*. Paket update
 diperiksa tanda tangannya, dan versi lama dipakai lagi kalau versi baru gagal menyala.

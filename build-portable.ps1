@@ -13,7 +13,7 @@ $pkg = Join-Path $stage "Dikon"
 New-Item -ItemType Directory -Force -Path (Join-Path $pkg "app"), (Join-Path $pkg "runtime") | Out-Null
 
 # Aplikasi (tanpa file uji dan tanpa sertifikat dari komputer ini).
-Copy-Item (Join-Path $root "server.js"), (Join-Path $root "latar.js"), (Join-Path $root "lokal.js"), (Join-Path $root "update.js"), (Join-Path $root "terap-update.js"), (Join-Path $root "version.json"), (Join-Path $root "kunci-publik.pem"), (Join-Path $root "manifest.xml") -Destination (Join-Path $pkg "app")
+Copy-Item (Join-Path $root "server.js"), (Join-Path $root "latar.js"), (Join-Path $root "lokal.js"), (Join-Path $root "agenda.js"), (Join-Path $root "laporan.js"), (Join-Path $root "update.js"), (Join-Path $root "terap-update.js"), (Join-Path $root "version.json"), (Join-Path $root "kunci-publik.pem"), (Join-Path $root "manifest.xml") -Destination (Join-Path $pkg "app")
 Copy-Item (Join-Path $root "public"), (Join-Path $root "skills") -Destination (Join-Path $pkg "app") -Recurse
 Get-ChildItem (Join-Path $pkg "app\public") -Recurse -File | Where-Object { $_.Name -like "_*" } | Remove-Item
 
@@ -50,7 +50,7 @@ if (-not $Tanpa9Router) {
 
 # Skrip pemasang.
 Copy-Item (Join-Path $root "portable\*") -Destination $pkg
-Copy-Item (Join-Path $root "layanan.ps1"), (Join-Path $root "Nyalakan-Ulang.cmd"), (Join-Path $root "Matikan.cmd") -Destination $pkg
+Copy-Item (Join-Path $root "layanan.ps1"), (Join-Path $root "pantau-excel.ps1"), (Join-Path $root "Nyalakan-Ulang.cmd"), (Join-Path $root "Matikan.cmd") -Destination $pkg
 
 if (Test-Path $Out) { Remove-Item $Out -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem

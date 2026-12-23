@@ -424,4 +424,4 @@ const RUTE = {
   "GET /ahsp/item": itemAhsp,
 };
 
-module.exports = { RUTE, Salah, _uji: { urai, pisahVarian, itemAhsp } };
+module.exports = { _data: { DATA, bacaJson, tulisJson, idBaru, teksWajib }, RUTE, Salah, _uji: { urai, pisahVarian, itemAhsp } };

@@ -1,4 +1,4 @@
-/* global Office, ExcelTools, Pengetahuan, renderMarkdown */
+/* global Office, ExcelTools, Kalender, Pengetahuan, renderMarkdown */
 (function () {
   const $ = (id) => document.getElementById(id);
   const MAX_STEPS = 30;
@@ -628,6 +628,7 @@
       card.className = card.className.replace("running", out.ok ? "ok" : "fail");
       if (!out.ok) card.querySelector(".tool-detail").textContent = out.result.error;
       else if (out.summary) card.querySelector(".tool-detail").textContent = out.summary;
+      if (out.ok) Kalender.alat(name);
       if (out.ok && out.undo) addUndo(card, out.undo, out.summary || name);
     }
 
@@ -978,6 +979,7 @@
 
   // ---------- inisialisasi ----------
   function init() {
+    Kalender.mulai();
     Pengetahuan.mulai({
       store,
       profiles,

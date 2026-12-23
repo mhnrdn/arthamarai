@@ -17,6 +17,9 @@
       <button id="btnNew" class="icon-btn" title="Percakapan baru" aria-label="Percakapan baru">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
       </button>
+      <button id="btnAgenda" class="icon-btn" title="Agenda & Laporan" aria-label="Agenda dan Laporan">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3M8 17h6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button id="btnKnowledge" class="icon-btn" title="Skills & Memory" aria-label="Skills dan Memory">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7M8 11h7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -93,10 +96,16 @@
     <p class="muted small">Tersimpan di komputer ini (maks. 30 percakapan terakhir). File lampiran tidak ikut tersimpan.</p>
   </section>
 
+  <section id="agenda" class="settings knowledge" hidden>
+    <h2>Agenda & Laporan</h2>
+    <p id="agendaMsg" class="k-pesan" aria-live="polite"></p>
+    <div id="agendaBody" class="k-badan"></div>
+  </section>
+
   <section id="knowledge" class="settings knowledge" hidden>
     <h2>Skills & Memory</h2>
     <p id="knowMsg" class="k-pesan" aria-live="polite"></p>
-    <div id="knowBody"></div>
+    <div id="knowBody" class="k-badan"></div>
   </section>
 
   <main id="chat" class="chat" aria-live="polite">
@@ -139,6 +148,7 @@
   <script src="lokal-api.js"></script>
   <script src="tools-qs.js"></script>
   <script src="pengetahuan.js"></script>
+  <script src="kalender.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>

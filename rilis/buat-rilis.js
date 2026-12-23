@@ -19,10 +19,10 @@ const telusuri = (dir, rel) => {
     else tambah(`${rel}/${e.name}`, path.join(dir, e.name));
   }
 };
-for (const f of ["server.js", "latar.js", "lokal.js", "update.js", "terap-update.js", "version.json", "manifest.xml"]) tambah("app/" + f, path.join(root, f));
+for (const f of ["server.js", "latar.js", "lokal.js", "agenda.js", "laporan.js", "update.js", "terap-update.js", "version.json", "manifest.xml"]) tambah("app/" + f, path.join(root, f));
 telusuri(path.join(root, "public"), "app/public");
 telusuri(path.join(root, "skills"), "app/skills");
-for (const f of ["layanan.ps1", "Nyalakan-Ulang.cmd", "Matikan.cmd"]) tambah("root/" + f, path.join(root, f));
+for (const f of ["layanan.ps1", "pantau-excel.ps1", "Nyalakan-Ulang.cmd", "Matikan.cmd"]) tambah("root/" + f, path.join(root, f));
 for (const f of ["lepas.ps1", "Lepas.cmd", "BACA-SAYA.txt"]) tambah("root/" + f, path.join(root, "portable", f));
 
 const { version } = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));

@@ -14,6 +14,7 @@ const path = require("path");
 const os = require("os");
 const lokal = require("./lokal.js");
 const update = require("./update.js");
+const agenda = require("./agenda.js");
 
 const VERSION = update.versiSekarang();
 const PORT = Number(process.env.PORT || 3210);
@@ -157,6 +158,7 @@ function bacaBody(req) {
 
 const RUTE_LOKAL = {
   ...lokal.RUTE,
+  ...agenda.RUTE,
   "GET /versi": () => ({ version: VERSION, hasil: update.hasilTerakhir() }),
   "GET /update": (q) => update.cek(q.paksa === "1"),
   "POST /update": async () => {
@@ -232,6 +234,7 @@ server.on("error", (err) => {
   process.exit(1);
 });
 server.listen(PORT, "127.0.0.1", () => {
+  agenda.mulai(); // hanya jalan kalau pencatatan dinyalakan pemilik laptop
   const scheme = USE_HTTP ? "http" : "https";
   console.log(`Dikon berjalan di ${scheme}://localhost:${PORT}`);
   console.log(`Meneruskan /api ke 9Router: ${UPSTREAM.href} (atau ke penyedia yang dipilih di panel)`);
