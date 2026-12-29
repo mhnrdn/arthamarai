@@ -82,7 +82,7 @@
         }
       }
       const n = Object.keys(map).length;
-      if (map.desc !== undefined && n >= 3 && (!best || n > best.n)) best = { row: akhir, map, n };
+      if (map.desc !== undefined && n >= 3 && (!best || n > best.n)) best = { row: akhir, map, n, hargaGanda: (m.price || []).length > 1 };
     }
     return best;
   }
@@ -116,6 +116,7 @@
     const baris = []; // { r, tipe: item|total|judul }
     const items = [];
     let bagian = "";
+    let judulBagian = ""; // bagian, dengan huruf aslinya
     for (let r = head.row + 1; r < values.length; r++) {
       const desc = ambil(r, "desc");
       const teksTotal = values[r].find((v) => typeof v === "string" && RE_TOTAL.test(v));
@@ -135,12 +136,14 @@
       if (kosong(desc)) continue;
       if (kosong(unit) && kosong(qty) && kosong(price)) {
         baris[r] = "judul";
-        if (kosong(amount)) bagian = rapi(desc);
+        if (kosong(amount)) [bagian, judulBagian] = [rapi(desc), String(desc).trim()];
+        else if (typeof amount === "number" && amount) o.lewat?.push(sel(r, m.amount)); // bernilai tapi tanpa satuan/volume/harga
         continue;
       }
       if (typeof qty === "number" && typeof price === "number" && kosong(unit) && qty === m.qty + 1) continue; // baris nomor kolom (1, 2, 3, ...)
       baris[r] = "item";
       items.push({ r, desc: rapi(desc), tampil: String(desc).trim().slice(0, 60), unit: satuanBaku(unit), price, bagian });
+      o.kumpul?.push({ ...items[items.length - 1], uraian: String(desc).trim(), judulBagian, satuan: String(unit ?? "").trim(), qty, amount });
       for (const [k, nama] of [["qty", "Volume"], ["price", "Harga satuan"], ["amount", "Jumlah harga"]])
         if (angkaTeks(ambil(r, k))) catat("salah", "angka tersimpan sebagai teks", sel(r, m[k]), `${nama} berupa teks, jadi tidak ikut terhitung`);
       if (m.unit !== undefined && kosong(unit)) catat("periksa", "satuan kosong", sel(r, m.unit), `"${String(desc).slice(0, 60)}" tidak punya satuan`);
@@ -217,7 +220,113 @@
     };
   }
 
-  window.QS = { terbilang, periksaBq };
+  // ---------- banding BQ (tambah kurang / evaluasi penawaran) ----------
+  // Baca item satu sheet. data = { sheet, values, formulas, r0, c0 }
+  function bacaBq(data, opsi) {
+    const kumpul = [];
+    const lewat = [];
+    const h = periksaBq(data.values, data.formulas, data.r0, data.c0, { ...opsi, kumpul, lewat });
+    if (!h) throw new Error(`Sheet "${data.sheet}": kolom uraian dan volume tidak dikenali. Baca sheet dulu, lalu isi 'columns' dan 'header_row'.`);
+    if (!kumpul.length) throw new Error(`Sheet "${data.sheet}" tidak punya item BQ.`);
+    const kolom = {};
+    for (const [nama, k] of [["volume", "qty"], ["harga_satuan", "price"], ["jumlah", "amount"]]) if (h.kolom[nama]) kolom[k] = h.kolom[nama];
+    if (!kolom.qty || (!kolom.price && !kolom.amount)) throw new Error(`Sheet "${data.sheet}": kolom harga satuan atau jumlah tidak dikenali. Isi 'columns'.`);
+    const ganda = !opsi?.columns && cariKolom(data.values)?.hargaGanda;
+    return { ...data, items: kumpul, lewat, kolom, ganda };
+  }
+
+  // Pasangkan item: bagian+uraian+satuan, lalu uraian+satuan, lalu uraian saja. Item kembar dipasangkan berurutan.
+  function pasangkan(a, b) {
+    const pasangan = new Map(); // item a -> item b
+    const terpakai = new Set();
+    for (const kunci of [(x) => [x.bagian, x.desc, x.unit], (x) => [x.desc, x.unit], (x) => [x.desc]]) {
+      const antre = new Map();
+      for (const y of b) {
+        if (terpakai.has(y)) continue;
+        const k = JSON.stringify(kunci(y));
+        antre.set(k, [...(antre.get(k) || []), y]);
+      }
+      for (const x of a) {
+        if (pasangan.has(x)) continue;
+        const y = antre.get(JSON.stringify(kunci(x)))?.shift();
+        if (y) {
+          pasangan.set(x, y);
+          terpakai.add(y);
+        }
+      }
+    }
+    return [...a.map((x) => [x, pasangan.get(x) || null]), ...b.filter((y) => !terpakai.has(y)).map((y) => [null, y])];
+  }
+
+  const angka = (v) => (typeof v === "number" ? v : 0);
+  const nilaiItem = (x) => (!x ? 0 : typeof x.amount === "number" ? x.amount : angka(x.qty) * angka(x.price));
+
+  // Menyusun isi sheet hasil (mulai A1). Angka berupa rumus ke sheet sumber.
+  function bandingkanBq(awal, baru) {
+    const H = ExcelTools.helpers;
+    const teks = (v) => (v ? "'" + v : ""); // uraian dari sel tidak boleh menjadi rumus
+    const rujuk = (s, x, k) => (s.kolom[k] ? `=${H.quoteSheet(s.sheet)}!${s.kolom[k]}${x.r + s.r0 + 1}` : "");
+    const sisi = (s, x, baris, v, h) => (!x ? ["", "", 0] : [rujuk(s, x, "qty"), rujuk(s, x, "price"), rujuk(s, x, "amount") || `=${v}${baris}*${h}${baris}`]);
+    const isi = [
+      [teks(`PERBANDINGAN BQ: ${awal.sheet} (awal) dan ${baru.sheet} (baru)`)],
+      ["No", "Bagian", "Uraian", "Satuan", "Volume Awal", "Harga Awal", "Jumlah Awal", "Volume Baru", "Harga Baru", "Jumlah Baru", "Selisih Volume", "Tambah", "Kurang", "Keterangan"],
+    ];
+    const ringkas = {};
+    const perubahan = [];
+    let totalAwal = 0;
+    let totalBaru = 0;
+    for (const [x, y] of pasangkan(awal.items, baru.items)) {
+      const r = isi.length + 1;
+      const [na, nb] = [nilaiItem(x), nilaiItem(y)];
+      totalAwal += na;
+      totalBaru += nb;
+      let ket = !x ? "item baru" : !y ? "item dihapus" : "";
+      if (!ket) {
+        const beda = [];
+        if (x.unit !== y.unit) beda.push("satuan");
+        if (Math.abs(angka(x.qty) - angka(y.qty)) > 1e-6) beda.push("volume");
+        if (Math.abs(angka(x.price) - angka(y.price)) > 0.5) beda.push("harga");
+        if (!beda.length && Math.abs(na - nb) > 1) beda.push("jumlah");
+        ket = beda.length ? beda.join(" & ") + " berubah" : "tetap";
+      }
+      ringkas[ket] = (ringkas[ket] || 0) + 1;
+      const acuan = y || x;
+      isi.push([
+        isi.length - 1,
+        teks(acuan.judulBagian),
+        teks(acuan.uraian),
+        teks(x && y && x.unit !== y.unit ? `${x.satuan} -> ${y.satuan}` : acuan.satuan),
+        ...sisi(awal, x, r, "E", "F"),
+        ...sisi(baru, y, r, "H", "I"),
+        `=N(H${r})-N(E${r})`,
+        `=MAX(N(J${r})-N(G${r}),0)`,
+        `=MAX(N(G${r})-N(J${r}),0)`,
+        ket,
+      ]);
+      if (ket !== "tetap") perubahan.push({ uraian: acuan.uraian.slice(0, 60), keterangan: ket, selisih: Math.round(nb - na) });
+    }
+    const akhir = isi.length;
+    const jumlah = (k) => `=SUM(${k}3:${k}${akhir})`;
+    isi.push(["", "", "TOTAL", "", "", "", jumlah("G"), "", "", jumlah("J"), "", jumlah("L"), jumlah("M"), ""]);
+    isi.push(["", "", "SELISIH (baru - awal)", "", "", "", "", "", "", `=J${akhir + 1}-G${akhir + 1}`, "", "", "", ""]);
+    const peringatan = [];
+    for (const s of [awal, baru]) {
+      if (s.lewat.length) peringatan.push(`Sheet "${s.sheet}": ${s.lewat.length} baris bernilai tanpa satuan/volume/harga tidak ikut dibandingkan (${s.lewat.slice(0, 8).join(", ")}).`);
+      if (s.ganda) peringatan.push(`Sheet "${s.sheet}" punya lebih dari satu kolom harga satuan; hanya kolom ${s.kolom.price} yang dibandingkan.`);
+    }
+    perubahan.sort((p, q) => Math.abs(q.selisih) - Math.abs(p.selisih));
+    return {
+      isi: isi.map((r) => [...r, ...Array(14 - r.length).fill("")]),
+      ringkasan: ringkas,
+      total_awal: Math.round(totalAwal),
+      total_baru: Math.round(totalBaru),
+      selisih: Math.round(totalBaru - totalAwal),
+      perubahan_terbesar: perubahan.slice(0, 20),
+      peringatan,
+    };
+  }
+
+  window.QS = { terbilang, periksaBq, bacaBq, bandingkanBq };
 
   const { register } = ExcelTools;
   const H = ExcelTools.helpers;
@@ -257,6 +366,84 @@
         return { result: { sheet: ws.name, ...h }, summary: `Memeriksa ${h.jumlah_item} item: ${h.jumlah_temuan} temuan` };
       }),
     { describe: (a) => `Memeriksa BQ/RAB${a.sheet ? " di " + a.sheet : ""}` }
+  );
+
+  const KOLOM_SCHEMA = {
+    type: "object",
+    description: "Column letters, only when auto-detection is wrong",
+    properties: { desc: { type: "string" }, unit: { type: "string" }, qty: { type: "string" }, price: { type: "string" }, amount: { type: "string" } },
+  };
+
+  async function muatBq(ctx, nama) {
+    const ws = ctx.workbook.worksheets.getItem(nama);
+    const u = ws.getUsedRangeOrNullObject(true);
+    ws.load("name");
+    u.load("rowIndex,columnIndex,rowCount,columnCount");
+    await ctx.sync();
+    if (u.isNullObject) throw new Error(`Sheet "${nama}" kosong.`);
+    if (u.rowCount * u.columnCount > 400000) throw new Error(`Sheet "${nama}" terlalu besar.`);
+    u.load("values,formulas");
+    await ctx.sync();
+    return { sheet: ws.name, values: u.values, formulas: u.formulas, r0: u.rowIndex, c0: u.columnIndex };
+  }
+
+  register(
+    {
+      name: "compare_boq",
+      description:
+        "Compare two BQ/RAB sheets in this workbook (contract vs revision for tambah-kurang/CCO, or a base BQ vs a bid). Done by code: items are matched by section, description and unit, and a new sheet is written with formulas linking to both sources: volume, price and amount side by side, additions, deductions and totals. Always use this instead of comparing by eye. If the other BQ is a separate file, ask the user to attach it and run import_attachment first. Renamed items appear as removed plus new.",
+      parameters: {
+        type: "object",
+        properties: {
+          base_sheet: { type: "string", description: "Original/contract BQ sheet" },
+          new_sheet: { type: "string", description: "Revised or bid BQ sheet" },
+          output_sheet: { type: "string", description: "Name of the result sheet, default 'Tambah Kurang'" },
+          base_columns: KOLOM_SCHEMA,
+          base_header_row: { type: "integer" },
+          new_columns: KOLOM_SCHEMA,
+          new_header_row: { type: "integer" },
+        },
+        required: ["base_sheet", "new_sheet"],
+      },
+    },
+    (a) =>
+      Excel.run(async (ctx) => {
+        if (String(a.base_sheet).toLowerCase() === String(a.new_sheet).toLowerCase()) throw new Error("base_sheet dan new_sheet harus sheet yang berbeda.");
+        const awal = bacaBq(await muatBq(ctx, a.base_sheet), { columns: a.base_columns, header_row: a.base_header_row });
+        const baru = bacaBq(await muatBq(ctx, a.new_sheet), { columns: a.new_columns, header_row: a.new_header_row });
+        const { isi, ...h } = bandingkanBq(awal, baru);
+        const semua = ctx.workbook.worksheets;
+        semua.load("items/name");
+        await ctx.sync();
+        const ada = new Set(semua.items.map((s) => s.name.toLowerCase()));
+        const dasar = (String(a.output_sheet || "Tambah Kurang").replace(/[\\/?*[\]:]/g, " ").trim() || "Tambah Kurang").slice(0, 27);
+        let nama = dasar;
+        for (let i = 2; ada.has(nama.toLowerCase()); i++) nama = `${dasar} (${i})`;
+        const ws = semua.add(nama);
+        const n = isi.length;
+        ws.getRange(`A1:N${n}`).formulas = isi;
+        ws.getRange(`A1:N2`).format.font.bold = true;
+        ws.getRange(`A2:N2`).format.fill.color = "#D9EAD3";
+        ws.getRange(`A${n - 1}:N${n}`).format.font.bold = true;
+        for (const k of ["E", "H", "K"]) ws.getRange(`${k}3:${k}${n}`).numberFormat = Array(n - 2).fill(["#,##0.00"]);
+        for (const k of ["F", "G", "I", "J", "L", "M"]) ws.getRange(`${k}3:${k}${n}`).numberFormat = Array(n - 2).fill(["#,##0"]);
+        const tabel = ws.getRange(`A2:N${n}`);
+        for (const e of ["EdgeTop", "EdgeBottom", "EdgeLeft", "EdgeRight", "InsideHorizontal", "InsideVertical"]) tabel.format.borders.getItem(e).style = "Continuous";
+        [30, 120, 260, 45, 60, 75, 90, 60, 75, 90, 60, 80, 80, 130].forEach((w, i) => (ws.getRange(`${H.colToLetters(i)}:${H.colToLetters(i)}`).format.columnWidth = w));
+        ws.freezePanes.freezeRows(2);
+        ws.activate();
+        await ctx.sync();
+        return {
+          result: { sheet: nama, kolom_awal: awal.kolom, kolom_baru: baru.kolom, ...h },
+          summary: `Membandingkan ${awal.sheet} dan ${baru.sheet}: hasil di sheet "${nama}"`,
+          undo: () =>
+            Excel.run(async (c) => {
+              c.workbook.worksheets.getItem(nama).delete();
+              await c.sync();
+            }),
+        };
+      }),
+    { mutating: true, describe: (a) => `Membandingkan BQ ${a.base_sheet} dan ${a.new_sheet}` }
   );
 
   const BIDANG = { type: "string", enum: ["IV", "V", "VI"], description: "IV = Sumber Daya Air, V = Bina Marga, VI = Cipta Karya (bangunan gedung)" };

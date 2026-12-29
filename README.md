@@ -117,6 +117,12 @@ Buka ikon buku di atas panel.
   Berkas itu tidak termasuk di paket ini. Analisa hanya ditulis otomatis kalau koefisiennya cocok dengan teks halaman dokumen;
   selain itu AI menyebut halamannya untuk Anda cocokkan. Bina Marga (Lampiran V) belum bisa ditulis otomatis.
 
+### Bandingkan BQ (tambah kurang)
+Contoh: *"Bandingkan BQ di sheet Kontrak dengan sheet Revisi"*. BQ dari file lain: lampirkan dulu, lalu minta diimpor.
+- Item dipasangkan oleh kode: bagian + uraian + satuan. Uraian yang diganti namanya muncul sebagai *item dihapus* dan *item baru*.
+- Hasil di sheet baru: volume, harga, dan jumlah berdampingan, kolom Tambah/Kurang, total, dan selisih. Angkanya rumus ke sheet sumber.
+- Baris bernilai tanpa satuan, volume, dan harga (mis. lumpsum yang hanya berisi jumlah) tidak ikut; AI akan menyebutkannya.
+
 ### Agenda dan laporan kegiatan
 Ikon kalender di atas panel. Pencatatan **menyala secara bawaan**; panel memberi tahu pemilik laptop, dan bisa dimatikan di tab ini.
 - Setiap menit Dikon membaca file Excel yang sedang aktif, juga saat panel tertutup, dan menulis agenda `PROYEK - aktivitas`.
