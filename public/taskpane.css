@@ -232,3 +232,7 @@ button.secondary {
 .k-daftar li > .k-kartu { flex: 1; }
 .k-teks.check { align-items: flex-start !important; }
 .settings input[type="date"] { font: inherit; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+
+.wajib { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.55); }
+.wajib-kotak { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; padding: 18px; border-radius: 10px; background: var(--bg); color: var(--text); white-space: pre-wrap; }
+.wajib button.small-btn:not(.secondary) { background: var(--accent); color: #fff; border: none; border-radius: 6px; }

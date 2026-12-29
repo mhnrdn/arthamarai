@@ -473,7 +473,7 @@
       await Lokal.post("/update");
     } catch (e) {
       ket.textContent = "Update gagal: " + e.message;
-      return;
+      return false;
     }
     const mulai = Date.now();
     await new Promise((r) => setTimeout(r, 1500));
@@ -482,21 +482,55 @@
       if (v && v.hasil && v.hasil.ke === info.latest) {
         if (v.hasil.berhasil) return location.reload();
         ket.textContent = "Update gagal: " + v.hasil.pesan;
-        return;
+        return false;
       }
       await new Promise((r) => setTimeout(r, 1000));
     }
     ket.textContent = "Server belum menjawab. Jalankan Nyalakan-Ulang.cmd, lalu klik Retry di panel.";
+    return false;
+  }
+
+  // Update wajib: panel ditutup lapisan ini sampai versi baru terpasang.
+  let lapisan = null;
+  let tunda = null;
+  function kunciPanel(kunci) {
+    for (const x of document.body.children) if (x !== lapisan) x.inert = kunci;
+  }
+  function wajibUpdate(info) {
+    if (lapisan) return;
+    // Jangan memotong AI yang sedang bekerja (kartu persetujuannya harus tetap bisa diklik).
+    clearTimeout(tunda);
+    if (app.sibuk()) return void (tunda = setTimeout(() => wajibUpdate(info), 2000));
+    const ket = el("span", {}, `Versi ${info.latest} tersedia. Update dulu untuk melanjutkan memakai Dikon.` + (info.notes ? "\n\n" + info.notes.slice(0, 400) : ""));
+    const aksi = el("span", { class: "row" });
+    const kotak = el("div", { class: "wajib-kotak", role: "alertdialog", "aria-label": "Update wajib" }, ket, aksi);
+    lapisan = el("div", { class: "wajib" }, kotak);
+    const update = tombol("Update", async () => {
+      let berhasil = false;
+      try {
+        berhasil = (await pasangUpdate(info, kotak)) !== false;
+      } catch (e) {
+        ket.textContent = "Update gagal: " + e.message;
+      }
+      // Rilis yang rusak tidak boleh membuat semua laptop berhenti bekerja.
+      if (!berhasil && !aksi.querySelector(".lanjut")) {
+        const lanjut = tombol("Lanjut sementara", () => {
+          kunciPanel(false);
+          lapisan.remove();
+        });
+        lanjut.classList.add("lanjut");
+        aksi.append(lanjut);
+      }
+    }, true);
+    aksi.append(update);
+    document.body.append(lapisan);
+    kunciPanel(true);
+    update.focus();
   }
 
   async function cekUpdate(paksa) {
     const i = await Lokal.get("/update", { paksa: paksa ? "1" : "" });
-    if (i.available) {
-      $("banner").querySelectorAll(".update").forEach((x) => x.remove());
-      const p = pita(`Versi ${i.latest} tersedia.` + (i.notes ? " " + i.notes.slice(0, 400) : ""));
-      p.classList.add("update");
-      p.querySelector(".row").append(tombol("Update", () => pasangUpdate(i, p), true));
-    }
+    if (i.available) wajibUpdate(i);
     return i;
   }
 
@@ -513,13 +547,14 @@
       $("updateStatus").textContent = "Memeriksa…";
       try {
         const i = await cekUpdate(true);
-        $("updateStatus").textContent = i.available ? `Versi ${i.latest} tersedia. Klik Update di bagian atas panel.` : i.note || "Sudah versi terbaru.";
+        $("updateStatus").textContent = i.available ? `Versi ${i.latest} tersedia.` : i.note || "Sudah versi terbaru.";
       } catch (e) {
         $("updateStatus").textContent = "Gagal memeriksa: " + e.message;
       }
     };
     Lokal.get("/versi").then((v) => ($("appVersion").textContent = "Versi " + v.version)).catch(() => {});
-    cekUpdate().catch(() => {}); // tanpa internet: diam saja, bisa dicek manual
+    cekUpdate().catch(() => {}); // tanpa internet: Dikon tetap bisa dipakai
+    setInterval(() => cekUpdate().catch(() => {}), 60 * 60 * 1000); // panel yang dibiarkan terbuka
     return muat().then(ingatkanBelajar).catch((e) => console.warn(e));
   }
 
