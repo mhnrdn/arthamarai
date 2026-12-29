@@ -551,9 +551,11 @@
     return el;
   }
 
-  function askApproval(card) {
+  function askApproval(card, alasan) {
     card.classList.add("pending-approval");
-    card.querySelector(".tool-detail").textContent = "Menunggu persetujuan Anda…";
+    card.querySelector(".tool-detail").textContent = alasan
+      ? "Periksa dulu: perubahan ini bisa mengirim data ke luar atau mengubah rumus. Setujui hanya bila Anda memang memintanya.\n" + alasan
+      : "Menunggu persetujuan Anda…";
     const actions = card.querySelector(".card-actions");
     return new Promise((resolve) => {
       const yes = document.createElement("button");
@@ -569,6 +571,7 @@
         resolve(v);
       };
       const onAbort = () => done(false);
+      if (controller.signal.aborted) return done(false); // Stop ditekan saat perubahan sedang diperiksa
       controller.signal.addEventListener("abort", onAbort);
       yes.onclick = () => done(true);
       no.onclick = () => done(false);
@@ -610,13 +613,14 @@
     }
     const card = toolCard(name, args);
     let content;
+    const alasan = parseError ? null : await ExcelTools.approvalReason(name, args);
 
     if (parseError) {
       content = { error: parseError };
       card.className = card.className.replace("running", "fail");
     } else if (
-      ((ExcelTools.isMutating(name) && settings.approve) || ExcelTools.alwaysApprove(name)) &&
-      !(await askApproval(card))
+      (alasan || (ExcelTools.isMutating(name) && settings.approve) || ExcelTools.alwaysApprove(name)) &&
+      !(await askApproval(card, alasan))
     ) {
       content = { error: "The user rejected this change. Do not retry it unless the user asks." };
       card.className = card.className.replace("running", "fail");

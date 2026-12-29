@@ -110,7 +110,7 @@ button.secondary {
 .tool.mutating { border-left: 3px solid var(--accent); }
 .tool.pending-approval { background: var(--warn-soft); }
 .tool-title { font-weight: 600; }
-.tool-detail { color: var(--muted); overflow-wrap: anywhere; }
+.tool-detail { color: var(--muted); overflow-wrap: anywhere; white-space: pre-line; }
 .tool details summary { cursor: pointer; color: var(--muted); }
 .tool details pre { white-space: pre-wrap; max-height: 180px; overflow: auto; margin: 4px 0 0; font-size: 11px; }
 .card-actions { display: flex; gap: 6px; }

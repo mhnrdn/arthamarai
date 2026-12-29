@@ -30,16 +30,16 @@
   }
 
   async function snapshot(ctx, ranges) {
-    ranges.forEach((r) => r.load("address,formulas,rowCount,columnCount"));
+    ranges.forEach((r) => r.load("address,rowCount,columnCount," + H.SNAP_PROPS));
     await ctx.sync();
     const cells = ranges.reduce((s, r) => s + r.rowCount * r.columnCount, 0);
     if (cells > 300000) return null; // terlalu besar untuk disimpan
-    return ranges.map((r) => ({ address: r.address, formulas: r.formulas }));
+    return ranges.map((r) => ({ address: r.address, snap: H.snapshotOf(r) }));
   }
 
   function restoreAll(snaps) {
     if (!snaps) return null;
-    return () => Promise.all(snaps.map((s) => H.restoreFormulas(s.address, s.formulas)));
+    return () => Promise.all(snaps.map((s) => H.restoreFormulas(s.address, s.snap)));
   }
 
   // =====================================================================
@@ -407,13 +407,15 @@
       Excel.run(async (ctx) => {
         const src = H.getRange(ctx, a.source, a.sheet);
         src.load("address,rowCount,columnCount");
+        if (a.move) src.load(H.SNAP_PROPS);
         await ctx.sync();
         const rows = a.transpose ? src.columnCount : src.rowCount;
         const cols = a.transpose ? src.rowCount : src.columnCount;
         const target = H.getRange(ctx, a.destination, a.sheet).getCell(0, 0).getResizedRange(rows - 1, cols - 1);
-        target.load("address,formulas");
+        target.load("address," + H.SNAP_PROPS);
         await ctx.sync();
-        const before = target.formulas;
+        const before = H.snapshotOf(target);
+        const srcBefore = a.move ? H.snapshotOf(src) : null;
         const tAddr = target.address;
         const sAddr = src.address;
         if (a.move) {
@@ -430,6 +432,9 @@
                   .getItem(t.sheetName)
                   .getRange(t.ref)
                   .moveTo(c.workbook.worksheets.getItem(s.sheetName).getRange(s.ref.split(":")[0]));
+                // Isi tujuan yang tertimpa dikembalikan; sumber ditulis terakhir bila keduanya bertumpuk.
+                H.writeSnapshot(c.workbook.worksheets.getItem(t.sheetName).getRange(t.ref), before);
+                H.writeSnapshot(c.workbook.worksheets.getItem(s.sheetName).getRange(s.ref), srcBefore);
                 await c.sync();
               }),
           };
@@ -470,10 +475,10 @@
     async (a) =>
       Excel.run(async (ctx) => {
         const range = H.getRange(ctx, a.address, a.sheet);
-        range.load("address,formulas");
+        range.load("address," + H.SNAP_PROPS);
         await ctx.sync();
         const addr = range.address;
-        const before = range.formulas;
+        const before = H.snapshotOf(range);
         if (a.remove) {
           range.clear("RemoveHyperlinks");
           await ctx.sync();
@@ -495,7 +500,7 @@
               const s = H.splitAddress(addr);
               const r = c.workbook.worksheets.getItem(s.sheetName).getRange(s.ref);
               r.clear("RemoveHyperlinks");
-              r.formulas = before;
+              H.writeSnapshot(r, before);
               await c.sync();
             }),
         };
@@ -725,6 +730,29 @@
   // =====================================================================
   // 9. Cari & ganti
   // =====================================================================
+  // Cari & ganti bisa merakit rumus sepotong demi sepotong, jadi setiap perubahan pada rumus
+  // (atau teks yang berubah menjadi rumus) wajib disetujui.
+  async function cekGanti(a) {
+    // Wildcard Excel: * dan ? ; ~ membuat karakter berikutnya harfiah.
+    const harfiah = (ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pola = String(a.find).replace(/~([*?~])|([*?])|([\s\S])/g, (_, lepas, liar, biasa) => (lepas ? harfiah(lepas) : liar === "*" ? "[\\s\\S]*" : liar ? "[\\s\\S]" : harfiah(biasa)));
+    const re = new RegExp(a.whole_cell ? `^(?:${pola})$` : pola, a.match_case ? "g" : "gi");
+    return Excel.run(async (ctx) => {
+      const ranges = await scopeRanges(ctx, a.address, a.sheet);
+      ranges.forEach((r) => r.load("formulas"));
+      await ctx.sync();
+      for (const r of ranges) {
+        for (const isi of r.formulas.flat()) {
+          const lama = String(isi);
+          const baru = lama.replace(re, () => String(a.replace ?? ""));
+          if (baru === lama) continue;
+          if (H.isFormula(lama) || /^\s*[=+@]/.test(baru) || (/^\s*-/.test(baru) && H.rumusKeLuar(baru))) return `"${lama}" menjadi "${baru}"`;
+        }
+      }
+      return null;
+    });
+  }
+
   register(
     {
       name: "find_replace",
@@ -755,7 +783,7 @@
           undo: total ? restoreAll(snaps) : null,
         };
       }),
-    { mutating: true, describe: (a) => `Mengganti "${a.find}" dengan "${a.replace}"` }
+    { mutating: true, approvalCheck: cekGanti, describe: (a) => `Mengganti "${a.find}" dengan "${a.replace}"` }
   );
 
   // =====================================================================
@@ -779,7 +807,7 @@
     async (a) =>
       Excel.run(async (ctx) => {
         const range = H.getRange(ctx, a.address, a.sheet);
-        range.load("address,values,formulas,columnCount");
+        range.load("address,values,columnCount," + H.SNAP_PROPS);
         await ctx.sync();
         const headers = a.has_headers !== false;
         let idx = [];
@@ -790,7 +818,7 @@
               : H.resolveColumnIndex({ header: c }, range.address, range.values[0])
           );
         } else idx = Array.from({ length: range.columnCount }, (_, i) => i);
-        const before = range.formulas;
+        const before = H.snapshotOf(range);
         const addr = range.address;
         const res = range.removeDuplicates(idx, headers);
         res.load("removed,uniqueRemaining");
@@ -831,9 +859,9 @@
       Excel.run(async (ctx) => {
         const src = H.getRange(ctx, a.source, a.sheet);
         const dst = H.getRange(ctx, a.destination, a.sheet);
-        dst.load("address,formulas");
+        dst.load("address," + H.SNAP_PROPS);
         await ctx.sync();
-        const before = dst.formulas;
+        const before = H.snapshotOf(dst);
         const addr = dst.address;
         src.autoFill(dst, a.type || "FillDefault");
         await ctx.sync();
