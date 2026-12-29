@@ -246,8 +246,49 @@
     return idx;
   }
 
+  const SNAP_PROPS = "formulas,valueTypes,numberFormat";
+
   const WHOLE_ROWS = /^\$?\d+:\$?\d+$/;
   const WHOLE_COLS = /^\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}$/;
+
+  // ---------- rumus & tautan yang bisa mengirim data ke luar ----------
+  // Isi sel atau lampiran bisa berisi perintah titipan untuk AI, jadi hal-hal ini selalu disetujui pengguna.
+  const RE_FUNGSI_LUAR = /\b(WEBSERVICE|IMAGE|HYPERLINK|RTD|IMPORTCSV|IMPORTTEXT|STOCKHISTORY|CALL|REGISTER\.ID)\b/i;
+  const RE_ALAMAT_LUAR = /\b(https?|ftp|file|mailto):|\\\\[^\\]/i;
+
+  function rumusKeLuar(teks) {
+    const f = String(teks);
+    const tanpaTeks = f.replace(/"(?:[^"]|"")*"/g, '""');
+    return RE_FUNGSI_LUAR.test(tanpaTeks) || RE_ALAMAT_LUAR.test(f) || /^\s*[=+\-@]\s*[A-Za-z]+\|/.test(f); // terakhir: DDE
+  }
+  // Excel membaca teks yang diawali = + - @ sebagai rumus.
+  const sepertiRumus = (v) => typeof v === "string" && /^\s*[=+\-@]/.test(v);
+
+  const CEK_PERSETUJUAN = {
+    write_range: (a) => [a.values].flat(2).find((v) => sepertiRumus(v) && rumusKeLuar(v)),
+    modify_table: (a) => [a.add_column_formula].find((v) => v && rumusKeLuar(v)),
+    manage_named_range: (a) => (a.action === "add" ? [a.refers_to].find((v) => v && rumusKeLuar(v)) : null),
+    conditional_format: (a) => [a.formula, a.value1, a.value2].find((v) => v && rumusKeLuar(v)),
+    data_validation: (a) =>
+      [a.formula, a.value1, a.value2, a.list_source, Array.isArray(a.list_items) && a.list_items.join(",")].find((v) => v && rumusKeLuar(v)),
+    set_hyperlink: (a) => (a.remove ? null : a.url),
+    import_attachment: (a) => {
+      const att = window.Attachments && window.Attachments.get(a.name);
+      // Sheet Excel disisipkan beserta rumus dan tautannya, yang tidak bisa diperiksa semuanya dari sini.
+      return att && att.kind === "workbook" ? `File Excel ${att.name} diimpor beserta rumus dan tautannya.` : null;
+    },
+  };
+
+  // Mengembalikan alasan (teks) bila perubahan wajib disetujui, walaupun persetujuan umum dimatikan.
+  async function approvalReason(name, args) {
+    if (!Object.hasOwn(CEK_PERSETUJUAN, name)) return null;
+    try {
+      const temuan = await CEK_PERSETUJUAN[name](args || {});
+      return temuan ? String(temuan).slice(0, 300) : null;
+    } catch (e) {
+      return "Perubahan ini tidak bisa diperiksa: " + errMsg(e);
+    }
+  }
 
   // ---------- definisi alat ----------
   const defs = [
@@ -795,11 +836,14 @@
       });
       return Excel.run(async (ctx) => {
         const target = getRange(ctx, address, sheet).getCell(0, 0).getResizedRange(data.length - 1, cols - 1);
-        target.load("address,formulas");
+        target.load("address," + SNAP_PROPS);
         await ctx.sync();
-        const before = target.formulas;
+        const before = snapshotOf(target);
         const addr = target.address;
-        target.formulas = data;
+        // Nomor telepon, kode "001", NIK: tetap teks, jangan jadi angka.
+        target.formulas = data.map((row, r) =>
+          row.map((v, c) => (typeof v === "string" && /^(0\d+|\d{16,}|\+\d{10,})$/.test(v) && before.numberFormat[r][c] !== "@" ? "'" + v : v))
+        );
         await ctx.sync();
         return {
           result: { written: addr, rows: data.length, columns: cols },
@@ -813,9 +857,9 @@
       const applyTo = { contents: "Contents", formats: "Formats", all: "All" }[what || "contents"] || "Contents";
       return Excel.run(async (ctx) => {
         const range = getRange(ctx, address, sheet);
-        range.load("address,formulas");
+        range.load("address," + SNAP_PROPS);
         await ctx.sync();
-        const before = range.formulas;
+        const before = snapshotOf(range);
         const addr = range.address;
         range.clear(applyTo);
         await ctx.sync();
@@ -1206,14 +1250,14 @@
       const headers = has_headers !== false;
       return Excel.run(async (ctx) => {
         const range = getRange(ctx, address, sheet);
-        range.load("address,formulas,values,columnCount");
+        range.load("address,values,columnCount," + SNAP_PROPS);
         await ctx.sync();
         const fields = keys.map((k) => {
           const key = resolveColumnIndex(k, range.address, range.values[0]);
           if (key >= range.columnCount) throw new Error(`Kolom ${k.column || k.header} berada di luar range ${range.address}.`);
           return { key, ascending: k.ascending !== false };
         });
-        const before = range.formulas;
+        const before = snapshotOf(range);
         const addr = range.address;
         range.sort.apply(fields, false, headers);
         await ctx.sync();
@@ -1608,10 +1652,25 @@
     },
   };
 
-  function restoreFormulas(address, formulas) {
+  // Keadaan sel untuk Batalkan. Perlu properti SNAP_PROPS yang sudah di-load.
+  // Teks diberi awalan ' supaya Excel tidak mengubah "001" menjadi 1 atau "1.1" menjadi tanggal.
+  function snapshotOf(range) {
+    const numberFormat = range.numberFormat;
+    const formulas = range.formulas.map((row, r) =>
+      row.map((f, c) => (range.valueTypes[r][c] === "String" && !isFormula(f) && numberFormat[r][c] !== "@" ? "'" + f : f))
+    );
+    return { formulas, numberFormat };
+  }
+
+  function writeSnapshot(range, snap) {
+    range.numberFormat = snap.numberFormat; // lebih dulu, supaya sel berformat Teks tetap teks
+    range.formulas = snap.formulas;
+  }
+
+  function restoreFormulas(address, snap) {
     return Excel.run(async (ctx) => {
       const { sheetName, ref } = splitAddress(address);
-      ctx.workbook.worksheets.getItem(sheetName).getRange(ref).formulas = formulas;
+      writeSnapshot(ctx.workbook.worksheets.getItem(sheetName).getRange(ref), snap);
       await ctx.sync();
     });
   }
@@ -1688,6 +1747,7 @@
     impl[def.name] = fn;
     if (o.mutating) MUTATING.add(def.name);
     if (o.alwaysApprove) ALWAYS_APPROVE.add(def.name);
+    if (o.approvalCheck) CEK_PERSETUJUAN[def.name] = o.approvalCheck;
     if (o.describe) extraDescribe[def.name] = o.describe;
   }
 
@@ -1708,12 +1768,17 @@
     },
     isMutating: (n) => MUTATING.has(n),
     alwaysApprove: (n) => ALWAYS_APPROVE.has(n),
+    approvalReason,
     register,
     helpers: {
       splitAddress,
       getSheet,
       getRange,
       restoreFormulas,
+      snapshotOf,
+      writeSnapshot,
+      SNAP_PROPS,
+      rumusKeLuar,
       resolveColumnIndex,
       lettersToCol,
       colToLetters,

@@ -48,6 +48,10 @@ Setiap perubahan tampil sebagai kartu di chat. Kebanyakan perubahan punya tombol
 Perubahan format dan penghapusan sel tidak bisa dibatalkan lewat tombol itu; pakai Ctrl+Z di Excel.
 Aktifkan **"Minta persetujuan sebelum AI mengubah workbook"** di Pengaturan bila ingin menyetujui setiap perubahan.
 
+Walaupun pilihan itu mati, persetujuan **selalu** diminta untuk rumus atau tautan yang menuju ke luar (mis. `WEBSERVICE`, `HYPERLINK`,
+alamat web atau folder jaringan), impor file Excel, dan cari-ganti yang mengubah rumus. Isi sel atau lampiran bisa saja berisi
+perintah titipan untuk AI, jadi tolak bila Anda tidak memintanya.
+
 ### Yang tidak bisa dilakukan
 
 Fitur Excel berikut **tidak tersedia** di API resmi add-in (Office.js), jadi tidak bisa dilakukan AI:

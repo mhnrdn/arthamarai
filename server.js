@@ -187,7 +187,22 @@ async function localApi(req, res) {
   }
 }
 
+// Alamat yang cacat (mis. "/%" atau "//") tidak boleh mematikan server.
 function handler(req, res) {
+  const gagal = (e) => {
+    console.error(`Permintaan ditolak (${req.url}): ${e.message}`);
+    if (res.headersSent) return res.end();
+    sendJson(res, 400, { error: "Permintaan tidak valid." });
+  };
+  try {
+    const hasil = rute(req, res);
+    if (hasil && hasil.catch) hasil.catch(gagal);
+  } catch (e) {
+    gagal(e);
+  }
+}
+
+function rute(req, res) {
   if (req.url === "/health") return sendJson(res, 200, { ok: true, version: VERSION, pid: process.pid, upstream: UPSTREAM.href });
   if (req.url.startsWith("/local/")) return localApi(req, res);
   if (req.url.startsWith("/api/")) return proxy(req, res);
