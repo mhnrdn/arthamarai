@@ -554,7 +554,7 @@
     };
     Lokal.get("/versi").then((v) => ($("appVersion").textContent = "Versi " + v.version)).catch(() => {});
     cekUpdate().catch(() => {}); // tanpa internet: Dikon tetap bisa dipakai
-    setInterval(() => cekUpdate().catch(() => {}), 10 * 60 * 1000); // panel yang dibiarkan terbuka
+    setInterval(() => cekUpdate().catch(() => {}), 60 * 1000); // panel yang dibiarkan terbuka
     return muat().then(ingatkanBelajar).catch((e) => console.warn(e));
   }
 
