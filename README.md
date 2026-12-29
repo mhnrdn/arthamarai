@@ -127,6 +127,15 @@ Perintah agent muncul sebagai kartu di panel, dengan tombol **Batalkan**. Peruba
 gabung sel, ganti massal, proteksi) menunggu **Setujui**; tidak dijawab 4 menit berarti ditolak. Akses memakai token di
 `%USERPROFILE%\.arthamarai\agen-token`. Hermes yang berjalan di WSL memakai path `/mnt/c/...` untuk `node.exe`.
 
+### Daftar Harga (DHS)
+Klik tombol **Daftar Harga** di panel (atau minta di chat), pilih sheet BQ, lalu *Buat / perbarui*.
+- Item dengan uraian dan satuan sama mendapat kode sama (`ITM-001`) di kolom A; kolom baru disisipkan bila A sudah terisi.
+- Sheet **DHS**: Kode, Uraian, Satuan, Total Volume, Harga Satuan, Keterangan, Status. Isi harga di sini; harga di BQ memakai VLOOKUP.
+- Harga lama di BQ dipindah ke DHS. Item yang harganya beda-beda tidak diubah sampai Anda mengisi harga di DHS.
+- Harga BQ yang berupa rumus sendiri (mis. ke AHSP) dipertahankan, dan DHS menarik dari sana.
+- Sheet **Cek Item Mirip**: isi `ya` pada pasangan yang sama, lalu jalankan lagi.
+- Jalankan lagi setelah BQ berubah: kode dan harga tetap; item yang hilang ditandai *tidak dipakai*.
+
 ### Cetak PDF
 Contoh: *"buat PDF kolom Uraian, Satuan, Volume"*, *"buat PDF kolom A:D"*, atau blok kolomnya lalu *"buat PDF"*.
 - Hanya Excel desktop di Windows. Yang diformat salinan sementara; workbook asli tidak berubah.

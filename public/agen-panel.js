@@ -3,7 +3,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const TIDAK_DIBUKA = new Set(["read_attachment", "import_attachment", "remember"]);
-  const BERISIKO = new Set(["clear_range", "remove_duplicates", "find_replace", "protect_sheet", "merge_cells"]);
+  const BERISIKO = new Set(["clear_range", "remove_duplicates", "find_replace", "protect_sheet", "merge_cells", "make_price_list"]);
   const tidur = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const aktif = () => localStorage.getItem("asel.agen") === "1";
   let app = null;
