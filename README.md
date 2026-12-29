@@ -117,6 +117,11 @@ Buka ikon buku di atas panel.
   Berkas itu tidak termasuk di paket ini. Analisa hanya ditulis otomatis kalau koefisiennya cocok dengan teks halaman dokumen;
   selain itu AI menyebut halamannya untuk Anda cocokkan. Bina Marga (Lampiran V) belum bisa ditulis otomatis.
 
+### Batalkan sekaligus
+Kalau satu permintaan menghasilkan dua perubahan atau lebih, muncul tombol **Batalkan semua perubahan** di bawah jawaban. Urutannya
+dari yang terakhir. Edit tangan di sel yang sama setelah permintaan itu ikut tertimpa. Perubahan yang tidak punya tombol Batalkan
+(mis. hapus duplikat) tetap tidak bisa dibatalkan; jumlahnya disebutkan.
+
 ### Bandingkan BQ (tambah kurang)
 Contoh: *"Bandingkan BQ di sheet Kontrak dengan sheet Revisi"*. BQ dari file lain: lampirkan dulu, lalu minta diimpor.
 - Item dipasangkan oleh kode: bagian + uraian + satuan. Uraian yang diganti namanya muncul sebagai *item dihapus* dan *item baru*.
