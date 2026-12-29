@@ -138,7 +138,7 @@ Ikon kalender di atas panel. Pencatatan **menyala secara bawaan**; panel memberi
   disimpan, dan tidak ada yang dikirim ke luar laptop. File atau folder tertentu bisa dikecualikan.
 
 ### Update
-Update **wajib**: kalau ada versi baru, panel terkunci sampai tombol **Update** diklik. Tanpa internet, Dikon tetap bisa dipakai.
+Update **wajib** (diperiksa saat panel dibuka dan tiap 10 menit): kalau ada versi baru, panel terkunci sampai tombol **Update** diklik. Tanpa internet, Dikon tetap bisa dipakai.
 Kalau pemasangan update gagal, muncul tombol *Lanjut sementara*.
 
 Rilis dibuat otomatis oleh GitHub Actions (`.github/workflows/rilis.yml`) setiap ada perubahan program di `main`. Syaratnya satu kali:

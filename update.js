@@ -82,7 +82,7 @@ async function ambil() {
 let cache = null; // { waktu, bundle }
 async function cek(paksa) {
   const current = versiSekarang();
-  if (paksa || !cache || Date.now() - cache.waktu > 6 * 3600 * 1000) cache = { waktu: Date.now(), bundle: await ambil() };
+  if (paksa || !cache || Date.now() - cache.waktu > 5 * 60 * 1000) cache = { waktu: Date.now(), bundle: await ambil() };
   const b = cache.bundle;
   if (!b) return { current, available: false, note: "Belum ada rilis yang bisa diambil." };
   return { current, latest: b.version, available: bandingkan(b.version, current) > 0, notes: String(b.notes || "") };
