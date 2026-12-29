@@ -558,5 +558,5 @@
     return muat().then(ingatkanBelajar).catch((e) => console.warn(e));
   }
 
-  window.Pengetahuan = { el, pita, mulai, prompt, bahan, skillDariPesan, pilihDariMenu, _uji: { samarkan, uraiUsulan } };
+  window.Pengetahuan = { daftarSkill: () => skills, el, pita, mulai, prompt, bahan, skillDariPesan, pilihDariMenu, _uji: { samarkan, uraiUsulan } };
 })();

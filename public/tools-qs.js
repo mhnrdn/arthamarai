@@ -232,7 +232,7 @@
     for (const [nama, k] of [["volume", "qty"], ["harga_satuan", "price"], ["jumlah", "amount"]]) if (h.kolom[nama]) kolom[k] = h.kolom[nama];
     if (!kolom.qty || (!kolom.price && !kolom.amount)) throw new Error(`Sheet "${data.sheet}": kolom harga satuan atau jumlah tidak dikenali. Isi 'columns'.`);
     const ganda = !opsi?.columns && cariKolom(data.values)?.hargaGanda;
-    return { ...data, items: kumpul, lewat, kolom, ganda };
+    return { ...data, items: kumpul, lewat, kolom, ganda, barisJudul: h.baris_judul };
   }
 
   // Pasangkan item: bagian+uraian+satuan, lalu uraian+satuan, lalu uraian saja. Item kembar dipasangkan berurutan.
@@ -326,7 +326,7 @@
     };
   }
 
-  window.QS = { terbilang, periksaBq, bacaBq, bandingkanBq };
+  window.QS = { terbilang, periksaBq, bacaBq, bandingkanBq, muatBq };
 
   const { register } = ExcelTools;
   const H = ExcelTools.helpers;

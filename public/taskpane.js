@@ -646,7 +646,8 @@
     scrollDown();
   }
 
-  async function executeTool(tc) {
+  // Menjalankan satu alat dan menampilkan kartunya. opsi (AI Agent): { agen, wajibSetuju }.
+  async function executeTool(tc, opsi) {
     const name = tc.function.name;
     let args = {};
     let parseError = null;
@@ -656,6 +657,7 @@
       parseError = "Argumen alat bukan JSON yang valid: " + e.message;
     }
     const card = toolCard(name, args);
+    if (opsi?.agen) card.querySelector(".tool-title").textContent = `${opsi.agen}: ${ExcelTools.describe(name, args)}`;
     let content;
     const alasan = parseError ? null : await ExcelTools.approvalReason(name, args);
 
@@ -663,7 +665,7 @@
       content = { error: parseError };
       card.className = card.className.replace("running", "fail");
     } else if (
-      (alasan || (ExcelTools.isMutating(name) && settings.approve) || ExcelTools.alwaysApprove(name)) &&
+      (alasan || (ExcelTools.isMutating(name) && settings.approve) || ExcelTools.alwaysApprove(name) || opsi?.wajibSetuju) &&
       !(await askApproval(card, alasan))
     ) {
       content = { error: "The user rejected this change. Do not retry it unless the user asks." };
@@ -686,7 +688,29 @@
       text = text.slice(0, MAX_TOOL_RESULT_CHARS) + "…[dipotong; baca range yang lebih kecil]";
     }
     card.querySelector(".res").textContent = "Hasil: " + text.slice(0, 4000);
-    messages.push({ role: "tool", tool_call_id: tc.id, content: text });
+    scrollDown();
+    return { isi: text, gagal: card.classList.contains("fail") };
+  }
+
+  // Perintah dari AI Agent. Tidak masuk riwayat chat.
+  async function jalankanAgen(kerja, wajibSetuju) {
+    while (busy) await new Promise((ok) => setTimeout(ok, 500));
+    controller = new AbortController();
+    setBusy(true);
+    grup = { daftar: [], tanpaUndo: 0 };
+    // Persetujuan yang terlalu lama ditolak sendiri, sebelum agent menyerah dan perubahan terjadi diam-diam.
+    const batas = setTimeout(() => controller.abort(), 4 * 60 * 1000);
+    try {
+      const tc = { function: { name: kerja.nama, arguments: JSON.stringify(kerja.args || {}) } };
+      return await executeTool(tc, { agen: kerja.agen, wajibSetuju });
+    } catch (e) {
+      return { isi: String(e.message || e), gagal: true };
+    } finally {
+      clearTimeout(batas);
+      setBusy(false);
+      controller = null;
+      updateContextBar();
+    }
   }
 
   // Pastikan setiap tool_call punya jawaban (mis. setelah dihentikan di tengah jalan).
@@ -812,7 +836,8 @@
         }
         for (const tc of msg.tool_calls) {
           if (controller.signal.aborted) break;
-          await executeTool(tc);
+          const { isi } = await executeTool(tc);
+          messages.push({ role: "tool", tool_call_id: tc.id, content: isi });
         }
         if (controller.signal.aborted) break;
         updateContextBar();
@@ -1032,6 +1057,18 @@
   // ---------- inisialisasi ----------
   function init() {
     Kalender.mulai();
+    if (inExcel) DikonAgen.mulai({ sibuk: () => busy, jalankan: jalankanAgen });
+    Fitur.mulai({
+      diExcel: inExcel,
+      sibuk: () => busy,
+      jalankan: (kerja) => jalankanAgen(kerja),
+      skills: () => Pengetahuan.daftarSkill(),
+      isiPesan: (t) => {
+        $("input").value = t;
+        autoresize();
+        $("input").focus();
+      },
+    });
     Pengetahuan.mulai({
       store,
       profiles,

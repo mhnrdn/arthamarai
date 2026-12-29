@@ -117,6 +117,33 @@ Buka ikon buku di atas panel.
   Berkas itu tidak termasuk di paket ini. Analisa hanya ditulis otomatis kalau koefisiennya cocok dengan teks halaman dokumen;
   selain itu AI menyebut halamannya untuk Anda cocokkan. Bina Marga (Lampiran V) belum bisa ditulis otomatis.
 
+### AI Agent (MCP)
+Agent lain di komputer yang sama (Claude Code, Codex, OpenCode, Command Code, Antigravity, Hermes) bisa mengelola workbook yang terbuka.
+1. Di panel: Pengaturan > **AI Agent (MCP)** > centang *Izinkan*. Bawaannya mati.
+2. Salin konfigurasi agent Anda dari bagian itu, tempel, lalu jalankan ulang agent.
+3. Excel dan panel Dikon harus tetap terbuka.
+
+Perintah agent muncul sebagai kartu di panel, dengan tombol **Batalkan**. Perubahan berisiko (rumus yang mengirim data ke luar, hapus,
+gabung sel, ganti massal, proteksi) menunggu **Setujui**; tidak dijawab 4 menit berarti ditolak. Akses memakai token di
+`%USERPROFILE%\.arthamarai\agen-token`. Hermes yang berjalan di WSL memakai path `/mnt/c/...` untuk `node.exe`.
+
+### Daftar Harga (DHS)
+Buka halaman **Fitur** (ikon kotak empat di atas), klik **Daftar Harga** (atau minta di chat), pilih sheet BQ, lalu *Buat / perbarui*.
+- Item dengan uraian dan satuan sama mendapat kode sama (`ITM-001`) di kolom A; kolom baru disisipkan bila A sudah terisi.
+- Sheet **DHS**: Kode, Uraian, Satuan, Total Volume, Harga Satuan, Keterangan, Status. Isi harga di sini; harga di BQ memakai VLOOKUP.
+- Harga lama di BQ dipindah ke DHS. Item yang harganya beda-beda tidak diubah sampai Anda mengisi harga di DHS.
+- Harga BQ yang berupa rumus sendiri (mis. ke AHSP) dipertahankan, dan DHS menarik dari sana.
+- Sheet **Cek Item Mirip**: isi `ya` pada pasangan yang sama, lalu jalankan lagi.
+- Jalankan lagi setelah BQ berubah: kode dan harga tetap; item yang hilang ditandai *tidak dipakai*.
+
+### Cetak PDF
+Contoh: *"buat PDF kolom Uraian, Satuan, Volume"*, *"buat PDF kolom A:D"*, atau blok kolomnya lalu *"buat PDF"*.
+- Hanya Excel desktop di Windows. Yang diformat salinan sementara; workbook asli tidak berubah.
+- Judul diambil dari sel di atas tabel (logo atau gambar di atas tabel tidak ikut). Baris header diulang di tiap halaman.
+- Bawaan: A4 potret, margin atas 2, kiri 2, bawah 1, kanan 1 cm, skala minimal 75%, Arial Narrow 11, judul Arial Black 12,
+  header biru muda bergaris bawah ganda. Tombol dan pengaturannya di halaman **Fitur**; bisa juga disebutkan di chat.
+- PDF disimpan di folder workbook (workbook belum disimpan atau di OneDrive web: Dokumen\Dikon PDF), lalu dibuka.
+
 ### Batalkan sekaligus
 Kalau satu permintaan menghasilkan dua perubahan atau lebih, muncul tombol **Batalkan semua perubahan** di bawah jawaban. Urutannya
 dari yang terakhir. Edit tangan di sel yang sama setelah permintaan itu ikut tertimpa. Perubahan yang tidak punya tombol Batalkan

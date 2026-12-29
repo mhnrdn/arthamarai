@@ -15,6 +15,7 @@ const os = require("os");
 const lokal = require("./lokal.js");
 const update = require("./update.js");
 const agenda = require("./agenda.js");
+const agen = require("./agen.js");
 
 const VERSION = update.versiSekarang();
 const PORT = Number(process.env.PORT || 3210);
@@ -159,6 +160,7 @@ function bacaBody(req) {
 const RUTE_LOKAL = {
   ...lokal.RUTE,
   ...agenda.RUTE,
+  ...agen.RUTE,
   "GET /versi": () => ({ version: VERSION, hasil: update.hasilTerakhir() }),
   "GET /update": (q) => update.cek(q.paksa === "1"),
   "POST /update": async () => {
