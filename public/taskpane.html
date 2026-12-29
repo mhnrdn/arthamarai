@@ -83,6 +83,16 @@
         <label>Font judul<input id="pdfFontJudul" type="text" maxlength="60" /></label>
         <label>Ukuran judul<input id="pdfUkuranJudul" type="number" min="6" max="72" /></label>
     </details>
+    <details>
+      <summary>AI Agent (MCP)</summary>
+      <label class="check">
+        <input id="agenAktif" type="checkbox" />
+        Izinkan AI Agent di komputer ini mengelola workbook
+      </label>
+      <p id="agenStatus" class="muted small"></p>
+      <p class="muted small">Tempel salah satu ke agent Anda, lalu jalankan ulang agent itu. Data workbook yang dibacanya dikirim ke penyedia model agent tersebut.</p>
+      <pre id="agenConfig"></pre>
+    </details>
     <label class="check">
       <input id="approve" type="checkbox" />
       Minta persetujuan sebelum AI mengubah workbook
@@ -164,6 +174,7 @@
   <script src="lokal-api.js"></script>
   <script src="tools-qs.js"></script>
   <script src="tools-pdf.js"></script>
+  <script src="agen-panel.js"></script>
   <script src="pengetahuan.js"></script>
   <script src="kalender.js"></script>
   <script src="taskpane.js"></script>

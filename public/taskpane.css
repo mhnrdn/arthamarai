@@ -240,3 +240,4 @@ button.secondary {
 .settings details { display: flex; flex-direction: column; }
 .settings details summary { cursor: pointer; font-weight: 600; }
 .settings details > label { margin-top: 10px; }
+#agenConfig { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; max-height: 260px; overflow: auto; user-select: text; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }

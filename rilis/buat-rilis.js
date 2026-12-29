@@ -19,7 +19,7 @@ const telusuri = (dir, rel) => {
     else tambah(`${rel}/${e.name}`, path.join(dir, e.name));
   }
 };
-for (const f of ["server.js", "latar.js", "lokal.js", "agenda.js", "laporan.js", "update.js", "terap-update.js", "version.json", "manifest.xml"]) tambah("app/" + f, path.join(root, f));
+for (const f of ["server.js", "latar.js", "lokal.js", "agenda.js", "laporan.js", "agen.js", "mcp.js", "update.js", "terap-update.js", "version.json", "manifest.xml"]) tambah("app/" + f, path.join(root, f));
 telusuri(path.join(root, "public"), "app/public");
 telusuri(path.join(root, "skills"), "app/skills");
 for (const f of ["layanan.ps1", "pantau-excel.ps1", "cetak-pdf.ps1", "Nyalakan-Ulang.cmd", "Matikan.cmd"]) tambah("root/" + f, path.join(root, f));

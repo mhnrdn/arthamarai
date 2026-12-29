@@ -117,6 +117,16 @@ Buka ikon buku di atas panel.
   Berkas itu tidak termasuk di paket ini. Analisa hanya ditulis otomatis kalau koefisiennya cocok dengan teks halaman dokumen;
   selain itu AI menyebut halamannya untuk Anda cocokkan. Bina Marga (Lampiran V) belum bisa ditulis otomatis.
 
+### AI Agent (MCP)
+Agent lain di komputer yang sama (Claude Code, Codex, OpenCode, Command Code, Antigravity, Hermes) bisa mengelola workbook yang terbuka.
+1. Di panel: Pengaturan > **AI Agent (MCP)** > centang *Izinkan*. Bawaannya mati.
+2. Salin konfigurasi agent Anda dari bagian itu, tempel, lalu jalankan ulang agent.
+3. Excel dan panel Dikon harus tetap terbuka.
+
+Perintah agent muncul sebagai kartu di panel, dengan tombol **Batalkan**. Perubahan berisiko (rumus yang mengirim data ke luar, hapus,
+gabung sel, ganti massal, proteksi) menunggu **Setujui**; tidak dijawab 4 menit berarti ditolak. Akses memakai token di
+`%USERPROFILE%\.arthamarai\agen-token`. Hermes yang berjalan di WSL memakai path `/mnt/c/...` untuk `node.exe`.
+
 ### Cetak PDF
 Contoh: *"buat PDF kolom Uraian, Satuan, Volume"*, *"buat PDF kolom A:D"*, atau blok kolomnya lalu *"buat PDF"*.
 - Hanya Excel desktop di Windows. Yang diformat salinan sementara; workbook asli tidak berubah.
