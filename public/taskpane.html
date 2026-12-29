@@ -17,6 +17,9 @@
       <button id="btnNew" class="icon-btn" title="Percakapan baru" aria-label="Percakapan baru">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
       </button>
+      <button id="btnFitur" class="icon-btn" title="Fitur" aria-label="Fitur">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>
+      </button>
       <button id="btnAgenda" class="icon-btn" title="Agenda & Laporan" aria-label="Agenda dan Laporan">
         <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3M8 17h6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -33,6 +36,42 @@
   </header>
 
   <div id="banner"></div>
+
+  <section id="fitur" class="settings" hidden>
+    <h2>Fitur</h2>
+    <div class="fitur-kartu">
+      <strong>Daftar Harga (DHS)</strong>
+      <span class="small muted">Item yang sama diberi satu kode dan satu harga.</span>
+      <button id="btnDhs" class="secondary" hidden>Buat / perbarui Daftar Harga</button>
+    </div>
+    <div class="fitur-kartu">
+      <strong>Cetak PDF</strong>
+      <span class="small muted">Blok kolom di Excel, lalu klik tombol.</span>
+      <button id="btnPdf" class="secondary" hidden>Buat PDF dari kolom terpilih</button>
+    <details>
+      <summary>Pengaturan PDF</summary>
+        <label>Kertas<select id="pdfKertas"><option value="A4">A4</option><option value="F4">F4</option><option value="Legal">Legal</option><option value="Letter">Letter</option><option value="A3">A3</option></select></label>
+        <label>Arah<select id="pdfArah"><option value="portrait">Potret</option><option value="landscape">Lanskap</option></select></label>
+        <label>Skala minimal (%)<input id="pdfSkala" type="number" min="10" max="100" /></label>
+        <label>Margin atas (cm)<input id="pdfAtas" type="number" min="0" max="10" step="0.1" /></label>
+        <label>Margin kiri (cm)<input id="pdfKiri" type="number" min="0" max="10" step="0.1" /></label>
+        <label>Margin bawah (cm)<input id="pdfBawah" type="number" min="0" max="10" step="0.1" /></label>
+        <label>Margin kanan (cm)<input id="pdfKanan" type="number" min="0" max="10" step="0.1" /></label>
+        <label>Font isi<input id="pdfFontIsi" type="text" maxlength="60" /></label>
+        <label>Ukuran isi<input id="pdfUkuranIsi" type="number" min="6" max="72" /></label>
+        <label>Font header<input id="pdfFontHeader" type="text" maxlength="60" /></label>
+        <label>Ukuran header<input id="pdfUkuranHeader" type="number" min="6" max="72" /></label>
+        <label>Font judul<input id="pdfFontJudul" type="text" maxlength="60" /></label>
+        <label>Ukuran judul<input id="pdfUkuranJudul" type="number" min="6" max="72" /></label>
+    </details>
+    </div>
+    <div class="fitur-kartu">
+      <strong>Skill BQ dan AHSP</strong>
+      <span class="small muted">Klik, tambahkan keterangan bila perlu, lalu kirim.</span>
+      <div id="fiturSkill" class="fitur-daftar"></div>
+      <button id="btnBanding" class="secondary">Bandingkan BQ</button>
+    </div>
+  </section>
 
   <section id="settings" class="settings" hidden>
     <h2>Pengaturan</h2>
@@ -67,22 +106,6 @@
       <button id="btnLoadModels" class="secondary">Muat daftar model</button>
       <span id="modelStatus" class="muted"></span>
     </div>
-    <details>
-      <summary>Cetak PDF</summary>
-        <label>Kertas<select id="pdfKertas"><option value="A4">A4</option><option value="F4">F4</option><option value="Legal">Legal</option><option value="Letter">Letter</option><option value="A3">A3</option></select></label>
-        <label>Arah<select id="pdfArah"><option value="portrait">Potret</option><option value="landscape">Lanskap</option></select></label>
-        <label>Skala minimal (%)<input id="pdfSkala" type="number" min="10" max="100" /></label>
-        <label>Margin atas (cm)<input id="pdfAtas" type="number" min="0" max="10" step="0.1" /></label>
-        <label>Margin kiri (cm)<input id="pdfKiri" type="number" min="0" max="10" step="0.1" /></label>
-        <label>Margin bawah (cm)<input id="pdfBawah" type="number" min="0" max="10" step="0.1" /></label>
-        <label>Margin kanan (cm)<input id="pdfKanan" type="number" min="0" max="10" step="0.1" /></label>
-        <label>Font isi<input id="pdfFontIsi" type="text" maxlength="60" /></label>
-        <label>Ukuran isi<input id="pdfUkuranIsi" type="number" min="6" max="72" /></label>
-        <label>Font header<input id="pdfFontHeader" type="text" maxlength="60" /></label>
-        <label>Ukuran header<input id="pdfUkuranHeader" type="number" min="6" max="72" /></label>
-        <label>Font judul<input id="pdfFontJudul" type="text" maxlength="60" /></label>
-        <label>Ukuran judul<input id="pdfUkuranJudul" type="number" min="6" max="72" /></label>
-    </details>
     <details>
       <summary>AI Agent (MCP)</summary>
       <label class="check">
@@ -149,7 +172,6 @@
 
   <footer class="composer">
     <div id="contextBar" class="context muted small"></div>
-    <div class="row"><button id="btnDhs" class="secondary small-btn" hidden title="Beri kode item BQ dan buat sheet Daftar Harga (DHS)">Daftar Harga</button></div>
     <div id="attachList" class="attach-list"></div>
     <div id="slashMenu" class="slash" hidden></div>
     <div class="input-wrap">
@@ -177,6 +199,7 @@
   <script src="tools-pdf.js"></script>
   <script src="tools-dhs.js"></script>
   <script src="agen-panel.js"></script>
+  <script src="fitur.js"></script>
   <script src="pengetahuan.js"></script>
   <script src="kalender.js"></script>
   <script src="taskpane.js"></script>

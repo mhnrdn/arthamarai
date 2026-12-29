@@ -1058,7 +1058,17 @@
   function init() {
     Kalender.mulai();
     if (inExcel) DikonAgen.mulai({ sibuk: () => busy, jalankan: jalankanAgen });
-    if (inExcel) Dhs.mulai({ sibuk: () => busy, jalankan: (kerja) => jalankanAgen(kerja) });
+    Fitur.mulai({
+      diExcel: inExcel,
+      sibuk: () => busy,
+      jalankan: (kerja) => jalankanAgen(kerja),
+      skills: () => Pengetahuan.daftarSkill(),
+      isiPesan: (t) => {
+        $("input").value = t;
+        autoresize();
+        $("input").focus();
+      },
+    });
     Pengetahuan.mulai({
       store,
       profiles,
