@@ -117,6 +117,14 @@ Buka ikon buku di atas panel.
   Berkas itu tidak termasuk di paket ini. Analisa hanya ditulis otomatis kalau koefisiennya cocok dengan teks halaman dokumen;
   selain itu AI menyebut halamannya untuk Anda cocokkan. Bina Marga (Lampiran V) belum bisa ditulis otomatis.
 
+### Cetak PDF
+Contoh: *"buat PDF kolom Uraian, Satuan, Volume"*, *"buat PDF kolom A:D"*, atau blok kolomnya lalu *"buat PDF"*.
+- Hanya Excel desktop di Windows. Yang diformat salinan sementara; workbook asli tidak berubah.
+- Judul diambil dari sel di atas tabel (logo atau gambar di atas tabel tidak ikut). Baris header diulang di tiap halaman.
+- Bawaan: A4 potret, margin atas 2, kiri 2, bawah 1, kanan 1 cm, skala minimal 75%, Arial Narrow 11, judul Arial Black 12,
+  header biru muda bergaris bawah ganda. Ubah di Pengaturan > *Cetak PDF*, atau sebutkan di chat.
+- PDF disimpan di folder workbook (workbook belum disimpan atau di OneDrive web: Dokumen\Dikon PDF), lalu dibuka.
+
 ### Batalkan sekaligus
 Kalau satu permintaan menghasilkan dua perubahan atau lebih, muncul tombol **Batalkan semua perubahan** di bawah jawaban. Urutannya
 dari yang terakhir. Edit tangan di sel yang sama setelah permintaan itu ikut tertimpa. Perubahan yang tidak punya tombol Batalkan

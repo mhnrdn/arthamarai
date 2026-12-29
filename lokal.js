@@ -4,6 +4,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { execFile } = require("child_process");
 
 const DATA = process.env.ARTHAMARAI_DATA || path.join(os.homedir(), ".arthamarai");
 const BAWAAN = path.join(__dirname, "skills");
@@ -401,6 +402,62 @@ function itemAhsp({ kode, bidang }) {
   return { sumber: `SE DJBK 47/SE/Dk/2026 Lampiran ${bidang} (${BIDANG[bidang]})`, bidang, kode, uraian: rapikan((judul[0] || {}).uraian), varian, catatan: "Nama komponen yang panjang bisa terpotong. Pastikan nama bahan lewat judul analisa atau halaman dokumen." };
 }
 
+// ---------- cetak PDF ----------
+const KERTAS = ["A4", "F4", "Legal", "Letter", "A3"];
+
+// Hanya nilai yang dikenal yang diteruskan ke cetak-pdf.ps1.
+function dataPdf(b) {
+  const angka = (v, min, max, nama) => {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < min || n > max) throw new Salah(`${nama} harus ${min} sampai ${max}.`);
+    return n;
+  };
+  const teks = (v, max = 260) => String(v ?? "").slice(0, max);
+  const font = (f, nama) => ({ font: teks(f?.font, 60), ukuran: angka(f?.ukuran, 6, 72, "Ukuran font " + nama) });
+  if (!KERTAS.includes(b.kertas)) throw new Salah("Ukuran kertas: " + KERTAS.join(", ") + ".");
+  const margin = {};
+  for (const sisi of ["atas", "kiri", "bawah", "kanan"]) margin[sisi] = angka(b.margin?.[sisi], 0, 10, "Margin " + sisi);
+  return {
+    path: teks(b.path, 2000),
+    workbook: teks(b.workbook),
+    sheet: teks(b.sheet, 31),
+    columns: teks(b.columns, 200),
+    headers: (Array.isArray(b.headers) ? b.headers : []).slice(0, 40).map((x) => teks(x, 100)),
+    headerRow: angka(b.headerRow || 0, 0, 1048576, "Baris header"),
+    kertas: b.kertas,
+    arah: b.arah === "landscape" ? "landscape" : "portrait",
+    skalaMin: Math.round(angka(b.skalaMin, 10, 100, "Skala minimal")),
+    margin,
+    isi: font(b.isi, "isi"),
+    header: font(b.header, "header"),
+    judul: font(b.judul, "judul"),
+  };
+}
+
+function buatPdf(b) {
+  const data = dataPdf(b);
+  if (process.platform !== "win32") throw new Salah("Cetak PDF hanya untuk Excel desktop di Windows.");
+  const akar = path.basename(__dirname).toLowerCase() === "app" ? path.dirname(__dirname) : __dirname;
+  const skrip = path.join(akar, "cetak-pdf.ps1");
+  if (!fs.existsSync(skrip)) throw new Salah("File cetak-pdf.ps1 tidak ada. Pasang ulang Dikon.");
+  const file = path.join(os.tmpdir(), `dikon-pdf-${idBaru()}.json`);
+  fs.writeFileSync(file, JSON.stringify(data));
+  return new Promise((ok, gagal) => {
+    const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", skrip, "-Data", file];
+    execFile("powershell.exe", args, { windowsHide: true, timeout: 120000, encoding: "utf8" }, (e, keluar) => {
+      fs.rmSync(file, { force: true });
+      let h;
+      try {
+        h = JSON.parse(keluar);
+      } catch (x) {
+        return gagal(new Salah("Cetak PDF gagal" + (e ? ": " + e.message.slice(0, 300) : ".")));
+      }
+      if (h.error) gagal(new Salah(h.error));
+      else ok(h);
+    });
+  });
+}
+
 // ---------- rute ----------
 const RUTE = {
   "GET /config": () => ({ ...config(), ahspAktif: !!lokasiAhsp(), folderData: DATA }),
@@ -422,6 +479,7 @@ const RUTE = {
   "POST /belajar/kosongkan": hapusBahan,
   "GET /ahsp/cari": cariAhsp,
   "GET /ahsp/item": itemAhsp,
+  "POST /pdf": buatPdf,
 };
 
-module.exports = { _data: { DATA, bacaJson, tulisJson, idBaru, teksWajib }, RUTE, Salah, _uji: { urai, pisahVarian, itemAhsp } };
+module.exports = { _data: { DATA, bacaJson, tulisJson, idBaru, teksWajib }, RUTE, Salah, _uji: { urai, pisahVarian, itemAhsp, dataPdf } };

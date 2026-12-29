@@ -236,3 +236,7 @@ button.secondary {
 .wajib { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.55); }
 .wajib-kotak { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; padding: 18px; border-radius: 10px; background: var(--bg); color: var(--text); white-space: pre-wrap; }
 .wajib button.small-btn:not(.secondary) { background: var(--accent); color: #fff; border: none; border-radius: 6px; }
+.settings input[type="text"] { font: inherit; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.settings details { display: flex; flex-direction: column; }
+.settings details summary { cursor: pointer; font-weight: 600; }
+.settings details > label { margin-top: 10px; }

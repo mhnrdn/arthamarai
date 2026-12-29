@@ -67,6 +67,22 @@
       <button id="btnLoadModels" class="secondary">Muat daftar model</button>
       <span id="modelStatus" class="muted"></span>
     </div>
+    <details>
+      <summary>Cetak PDF</summary>
+        <label>Kertas<select id="pdfKertas"><option value="A4">A4</option><option value="F4">F4</option><option value="Legal">Legal</option><option value="Letter">Letter</option><option value="A3">A3</option></select></label>
+        <label>Arah<select id="pdfArah"><option value="portrait">Potret</option><option value="landscape">Lanskap</option></select></label>
+        <label>Skala minimal (%)<input id="pdfSkala" type="number" min="10" max="100" /></label>
+        <label>Margin atas (cm)<input id="pdfAtas" type="number" min="0" max="10" step="0.1" /></label>
+        <label>Margin kiri (cm)<input id="pdfKiri" type="number" min="0" max="10" step="0.1" /></label>
+        <label>Margin bawah (cm)<input id="pdfBawah" type="number" min="0" max="10" step="0.1" /></label>
+        <label>Margin kanan (cm)<input id="pdfKanan" type="number" min="0" max="10" step="0.1" /></label>
+        <label>Font isi<input id="pdfFontIsi" type="text" maxlength="60" /></label>
+        <label>Ukuran isi<input id="pdfUkuranIsi" type="number" min="6" max="72" /></label>
+        <label>Font header<input id="pdfFontHeader" type="text" maxlength="60" /></label>
+        <label>Ukuran header<input id="pdfUkuranHeader" type="number" min="6" max="72" /></label>
+        <label>Font judul<input id="pdfFontJudul" type="text" maxlength="60" /></label>
+        <label>Ukuran judul<input id="pdfUkuranJudul" type="number" min="6" max="72" /></label>
+    </details>
     <label class="check">
       <input id="approve" type="checkbox" />
       Minta persetujuan sebelum AI mengubah workbook
@@ -147,6 +163,7 @@
   <script src="tools-extra.js"></script>
   <script src="lokal-api.js"></script>
   <script src="tools-qs.js"></script>
+  <script src="tools-pdf.js"></script>
   <script src="pengetahuan.js"></script>
   <script src="kalender.js"></script>
   <script src="taskpane.js"></script>
