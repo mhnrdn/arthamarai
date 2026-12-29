@@ -1,0 +1,53 @@
+# Membuat rilis bertanda tangan setiap ada perubahan program di main, sehingga semua pemasangan ditawari update.
+name: Rilis
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*.js"
+      - "*.ps1"
+      - "*.cmd"
+      - manifest.xml
+      - version.json
+      - "public/**"
+      - "skills/**"
+      - "portable/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rilis
+
+jobs:
+  rilis:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Periksa sintaks
+        run: for f in *.js public/*.js rilis/*.js; do node --check "$f"; done
+      - name: Buat dan terbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KUNCI: ${{ secrets.ARTHAMARAI_KUNCI }}
+          PESAN: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KUNCI" ]; then
+            echo "::error::Secret ARTHAMARAI_KUNCI belum diisi (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          terakhir=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
+          versi=$(node rilis/versi-baru.js "$terakhir")
+          catatan=$(printf '%s\n' "$PESAN" | grep -v '^Merge pull request' | grep -m1 . || echo "Pembaruan Dikon")
+          printf '%s\n' "$KUNCI" > "$RUNNER_TEMP/kunci.pem"
+          trap 'rm -f "$RUNNER_TEMP/kunci.pem"' EXIT
+          ARTHAMARAI_KUNCI="$RUNNER_TEMP/kunci.pem" node rilis/buat-rilis.js "$catatan"
+          gh release create "v$versi" rilis/keluar/arthamarai-update.json rilis/keluar/arthamarai-update.json.sig \
+            --target "$GITHUB_SHA" --title "Dikon $versi" --notes "$catatan"

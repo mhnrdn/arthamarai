@@ -133,11 +133,18 @@ Ikon kalender di atas panel. Pencatatan **menyala secara bawaan**; panel memberi
   disimpan, dan tidak ada yang dikirim ke luar laptop. File atau folder tertentu bisa dikecualikan.
 
 ### Update
-Kalau ada versi baru, pita hijau muncul di atas panel: klik **Update**. Bisa juga lewat Pengaturan > *Periksa update*. Paket update
-diperiksa tanda tangannya, dan versi lama dipakai lagi kalau versi baru gagal menyala.
+Update **wajib**: kalau ada versi baru, panel terkunci sampai tombol **Update** diklik. Tanpa internet, Dikon tetap bisa dipakai.
+Kalau pemasangan update gagal, muncul tombol *Lanjut sementara*.
 
-Membuat rilis: naikkan `version.json`, jalankan `node rilis/buat-rilis.js "catatan"`, lalu
-`gh release create v<versi> rilis/keluar/*`. Kunci rahasianya hanya ada di komputer pembuat.
+Rilis dibuat otomatis oleh GitHub Actions (`.github/workflows/rilis.yml`) setiap ada perubahan program di `main`. Syaratnya satu kali:
+simpan isi `kunci-rahasia.pem` sebagai secret `ARTHAMARAI_KUNCI` di **Settings > Secrets and variables > Actions**.
+Siapa pun yang bisa menulis ke `main` bisa mengirim program ke semua laptop, jadi batasi aksesnya.
+
+Update juga bisa diperiksa lewat Pengaturan > *Periksa update*. Paket update diperiksa tanda tangannya, dan versi lama
+dipakai lagi kalau versi baru gagal menyala.
+
+Rilis manual (bila Actions tidak dipakai): naikkan `version.json`, jalankan `node rilis/buat-rilis.js "catatan"`, lalu
+`gh release create v<versi> rilis/keluar/*`.
 
 ## Kebutuhan
 
