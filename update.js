@@ -71,18 +71,20 @@ function periksa(json, sig, kunci) {
   return b;
 }
 
-async function ambil() {
-  const json = await unduh("arthamarai-update.json");
-  if (!json) return null;
+// Tanda tangan (kurang dari 100 byte) diunduh dulu; paket hanya diunduh ulang bila tanda tangannya berubah.
+async function ambil(lama) {
   const sig = await unduh("arthamarai-update.json.sig");
+  if (sig && lama?.sig?.equals(sig)) return lama;
+  const json = await unduh("arthamarai-update.json");
+  if (!json) return { sig: null, bundle: null };
   if (!sig) throw new Error("Tanda tangan update tidak ada. File ditolak.");
-  return periksa(json, sig);
+  return { sig, bundle: periksa(json, sig) };
 }
 
-let cache = null; // { waktu, bundle }
+let cache = null; // { waktu, sig, bundle }
 async function cek(paksa) {
   const current = versiSekarang();
-  if (paksa || !cache || Date.now() - cache.waktu > 6 * 3600 * 1000) cache = { waktu: Date.now(), bundle: await ambil() };
+  if (paksa || !cache || Date.now() - cache.waktu > 30 * 1000) cache = { ...(await ambil(cache)), waktu: Date.now() };
   const b = cache.bundle;
   if (!b) return { current, available: false, note: "Belum ada rilis yang bisa diambil." };
   return { current, latest: b.version, available: bandingkan(b.version, current) > 0, notes: String(b.notes || "") };
