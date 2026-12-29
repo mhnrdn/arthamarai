@@ -63,6 +63,7 @@
   let busy = false;
   let controller = null;
   let pendingNotes = [];
+  let grup = { daftar: [], tanpaUndo: 0 }; // perubahan dari permintaan yang sedang berjalan
   let pendingAttachments = []; // lampiran yang akan ikut di pesan berikutnya
   let convId = null;
   let workbookName = "";
@@ -585,21 +586,64 @@
     const btn = document.createElement("button");
     btn.textContent = "Batalkan";
     btn.className = "secondary";
-    btn.onclick = async () => {
-      btn.disabled = true;
-      try {
-        await undo();
+    const entri = { selesai: false, proses: null };
+    // Satu proses saja, walau tombol kartu dan "Batalkan semua" ditekan bersamaan. Hasil: berhasil atau tidak.
+    entri.batalkan = () =>
+      (entri.proses ||= (async () => {
+        btn.disabled = true;
+        try {
+          await undo();
+        } catch (e) {
+          entri.proses = null;
+          btn.disabled = false;
+          card.querySelector(".tool-detail").textContent = "Gagal membatalkan: " + (e.message || e);
+          return false;
+        }
+        entri.selesai = true;
         card.querySelector(".tool-detail").textContent = "Perubahan dibatalkan.";
         btn.remove();
         pendingNotes.push(`The user undid this change: ${summary}.`);
         Pengetahuan.bahan("batal", summary);
         updateContextBar();
-      } catch (e) {
-        btn.disabled = false;
-        card.querySelector(".tool-detail").textContent = "Gagal membatalkan: " + (e.message || e);
+        return true;
+      })());
+    btn.onclick = entri.batalkan;
+    actions.appendChild(btn);
+    grup.daftar.push(entri);
+  }
+
+  // Satu tombol untuk semua perubahan dari satu permintaan, dibatalkan dari yang terakhir.
+  function addUndoSemua({ daftar, tanpaUndo }) {
+    if (daftar.filter((x) => !x.selesai).length < 2) return;
+    const el = addEl("notice batal-semua");
+    const ket = document.createElement("span");
+    const catatan = tanpaUndo ? ` ${tanpaUndo} perubahan lain tidak bisa dibatalkan.` : "";
+    ket.textContent = catatan.trim();
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
+    const btn = document.createElement("button");
+    btn.textContent = "Batalkan semua perubahan";
+    btn.className = "secondary";
+    btn.onclick = async () => {
+      if (busy) return void (ket.textContent = "Tunggu AI selesai dulu.");
+      btn.disabled = true;
+      let jumlah = 0;
+      for (const entri of [...daftar].reverse()) {
+        if (entri.selesai) continue;
+        if (!(await entri.batalkan())) {
+          // Berhenti: membatalkan yang lebih lama dulu bisa merusak data.
+          btn.disabled = false;
+          ket.textContent = `${jumlah} perubahan dibatalkan, lalu gagal. Lihat kartu yang gagal.` + catatan;
+          return;
+        }
+        jumlah++;
       }
+      btn.remove();
+      ket.textContent = `${jumlah} perubahan dibatalkan.` + catatan;
     };
     actions.appendChild(btn);
+    el.append(actions, ket);
+    scrollDown();
   }
 
   async function executeTool(tc) {
@@ -634,6 +678,7 @@
       else if (out.summary) card.querySelector(".tool-detail").textContent = out.summary;
       if (out.ok) Kalender.alat(name);
       if (out.ok && out.undo) addUndo(card, out.undo, out.summary || name);
+      else if (out.ok && ExcelTools.isMutating(name)) grup.tanpaUndo++;
     }
 
     let text = JSON.stringify(content);
@@ -689,6 +734,8 @@
 
     controller = new AbortController();
     setBusy(true);
+    const milikku = (grup = { daftar: [], tanpaUndo: 0 });
+    const percakapan = convId;
     let content = text;
     try {
       content += await Pengetahuan.skillDariPesan(text);
@@ -779,6 +826,7 @@
       saveConversation();
       setBusy(false);
       controller = null;
+      if (convId === percakapan) addUndoSemua(milikku);
       updateContextBar();
       $("input").focus();
     }
