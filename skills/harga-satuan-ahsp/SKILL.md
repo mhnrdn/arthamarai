@@ -1,8 +1,10 @@
 ---
 title: Harga satuan AHSP
 description: Menyusun analisa harga satuan pekerjaan berdasarkan AHSP 2026 (SE DJBK 47/SE/Dk/2026). Pakai saat diminta mencari koefisien, membuat analisa harga satuan, atau mengisi harga satuan BQ dari AHSP.
-version: 1.0
+version: 1.1
 ---
+Sumber: basis data `ahsp_kemenpu_2026.db` yang ikut skill ini (kecuali pengguna mengatur basis data lain). Aksesnya lewat `search_ahsp` dan `get_ahsp_item`.
+
 Prinsip: kode, koefisien, dan halaman hanya dari `search_ahsp` dan `get_ahsp_item`, tidak pernah dari ingatan. Harga upah, bahan, dan alat hanya dari pengguna.
 
 1. Pastikan bidangnya. Bangunan gedung = VI (Cipta Karya), irigasi/sungai = IV. Bina Marga (V) tidak bisa disusun otomatis; sampaikan apa adanya.

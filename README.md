@@ -149,6 +149,9 @@ Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / bata
 - Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
 - Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
 
+### Skill bersama dan basis data AHSP
+Folder `skills/` dibagikan ke semua pengguna lewat tombol Update (cara menambah: `skills/BACA-SAYA.md`). Basis data AHSP 2026 sudah disertakan; lokasi yang diisi di Pengaturan data tetap didahulukan.
+
 ### Batalkan sekaligus
 Kalau satu permintaan menghasilkan dua perubahan atau lebih, muncul tombol **Batalkan semua perubahan** di bawah jawaban. Urutannya
 dari yang terakhir. Edit tangan di sel yang sama setelah permintaan itu ikut tertimpa. Perubahan yang tidak punya tombol Batalkan
