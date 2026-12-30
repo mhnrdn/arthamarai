@@ -245,3 +245,10 @@ button.secondary {
 .fitur-kartu { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
 .fitur-daftar { display: flex; flex-direction: column; gap: 6px; }
 .fitur-daftar:empty { display: none; }
+.info-model { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+#effort { font: inherit; font-size: 11px; padding: 1px 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--muted); }
+#ctxMeter { display: flex; align-items: center; gap: 5px; background: none; border: none; padding: 2px 0; margin-left: auto; cursor: pointer; }
+.ctx-bar { width: 44px; height: 9px; border-radius: 5px; background: var(--border); overflow: hidden; display: block; }
+.ctx-isi { display: block; height: 100%; width: 0; background: var(--accent); }
+.ctx-isi.tinggi { background: #d29922; }
+.ctx-isi.penuh { background: var(--danger); }

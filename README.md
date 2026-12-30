@@ -144,6 +144,11 @@ Contoh: *"buat PDF kolom Uraian, Satuan, Volume"*, *"buat PDF kolom A:D"*, atau 
   header biru muda bergaris bawah ganda. Tombol dan pengaturannya di halaman **Fitur**; bisa juga disebutkan di chat.
 - PDF disimpan di folder workbook (workbook belum disimpan atau di OneDrive web: Dokumen\Dikon PDF), lalu dibuka.
 
+### Context percakapan
+Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / batas). Tanda ± berarti perkiraan.
+- Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
+- Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
+
 ### Batalkan sekaligus
 Kalau satu permintaan menghasilkan dua perubahan atau lebih, muncul tombol **Batalkan semua perubahan** di bawah jawaban. Urutannya
 dari yang terakhir. Edit tangan di sel yang sama setelah permintaan itu ikut tertimpa. Perubahan yang tidak punya tombol Batalkan

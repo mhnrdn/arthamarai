@@ -55,6 +55,7 @@
     get providerName() { return profiles.active.name || "penyedia API"; },
     get approve() { return store.get("approve", "0") === "1"; },
     get temperature() { return Number(store.get("temperature", "0.2")); },
+    get effort() { return store.get("effort", ""); },
   };
 
   // ---------- state ----------
@@ -112,6 +113,7 @@
 
   function resetConversation() {
     messages = [{ role: "system", content: systemPrompt() }];
+    pakai = null;
     pendingNotes = [];
     pendingAttachments = [];
     convId = newId();
@@ -119,6 +121,7 @@
     renderAttachChips();
     clearChatView();
     $("welcome").hidden = false;
+    gambarContext();
   }
 
   // ---------- riwayat percakapan (localStorage) ----------
@@ -161,8 +164,9 @@
   function saveConversation() {
     const real = messages.filter((m) => m.role !== "system");
     if (!real.length) return;
-    const firstUser = real.find((m) => m.role === "user");
-    const title = (userDisplayText(firstUser && firstUser.content) || "Percakapan").slice(0, 80);
+    const firstUser = real.find((m) => m.role === "user" && !String(m.content).startsWith("<ringkasan>"));
+    const judulLama = loadIndex().find((x) => x.id === convId)?.title;
+    const title = (judulLama || userDisplayText(firstUser && firstUser.content) || "Percakapan").slice(0, 80);
     // Persingkat hasil alat & lampiran supaya muat di penyimpanan lokal.
     const slim = real.map((m) => {
       if (m.role === "user" && Array.isArray(m.content)) {
@@ -228,6 +232,8 @@
     convId = id;
     messages = [{ role: "system", content: systemPrompt() }, ...saved];
     renderFromMessages();
+    pakai = null;
+    gambarContext();
     $("history").hidden = true;
   }
 
@@ -240,7 +246,9 @@
       if (m.role === "tool") toolResults[m.tool_call_id] = m.content;
     });
     for (const m of messages) {
-      if (m.role === "user") {
+      if (m.role === "user" && String(m.content).startsWith("<ringkasan>")) {
+        addEl("notice", "").textContent = "Bagian awal percakapan ini sudah diringkas.";
+      } else if (m.role === "user") {
         const names = attachmentNamesIn(m.content);
         if (names.length) hadAttachments = true;
         addUser(userDisplayText(m.content), names);
@@ -418,6 +426,8 @@
   }
 
   function updateModelBadge() {
+    $("effort").value = settings.effort;
+    gambarContext();
     const v = settings.model ? modelVision(settings.model) : null;
     $("modelBadge").textContent = settings.model
       ? (profiles.all().length > 1 ? settings.providerName + " · " : "") + "Model: " + settings.model + (v === true ? " · bisa membaca gambar" : v === false ? " · tanpa gambar" : "")
@@ -455,12 +465,64 @@
     }
   }
 
+  // ---------- context ----------
+  let pakai = null; // { token, perkiraan } dari permintaan terakhir
+  let koreksi = 1; // token asli / perkiraan, bila penyedia melaporkan pemakaian
+  const ditolak = new Set(); // "model|parameter" yang tidak diterima penyedia
+  const batasContext = () => Number(store.get("ctx." + settings.model, "")) * 1000 || modelCaps()[settings.model]?.context || Konteks.BATAS_BAWAAN;
+  const taksirKini = () => Math.round(Konteks.taksir(messages, inExcel ? ExcelTools.definitions : null) * koreksi);
+  function gambarContext() {
+    const batas = batasContext();
+    Konteks.tampil({ batas, terpakai: pakai ? pakai.token : messages.length > 1 ? taksirKini() : 0, perkiraan: !pakai || pakai.perkiraan });
+  }
+
+  // Meringkas pesan sebelum indeks `sampai` menjadi satu catatan. Pesan sesudahnya dipertahankan.
+  async function ringkas(sampai) {
+    const lama = messages.slice(1, sampai);
+    if (lama.length < 2) return false;
+    const tanda = addEl("thinking", "Meringkas percakapan…");
+    try {
+      const maks = Math.round(batasContext() * Konteks.HURUF_PER_TOKEN * 0.5);
+      const h = await callModel(() => {}, () => {}, {
+        pesan: [{ role: "system", content: Konteks.PERINTAH_RINGKAS }, { role: "user", content: Konteks.transkrip(lama, maks) }],
+        tanpaAlat: true,
+      });
+      if (!h.content.trim()) return false;
+      messages.splice(
+        1,
+        lama.length,
+        { role: "user", content: `<ringkasan>\n${h.content.trim()}\n</ringkasan>` },
+        { role: "assistant", content: "Baik, saya lanjutkan dari ringkasan ini." }
+      );
+      pakai = null;
+      const n = addEl("notice", "");
+      n.textContent = "Percakapan lama diringkas supaya context tidak penuh.";
+      return true;
+    } finally {
+      tanda.remove();
+      gambarContext();
+    }
+  }
+
+  async function ringkasSekarang() {
+    if (busy || messages.length < 3) return;
+    controller = new AbortController();
+    setBusy(true);
+    try {
+      if (await ringkas(messages.length)) saveConversation();
+      else addError("Belum bisa diringkas.");
+    } catch (e) {
+      if (e.name !== "AbortError") addError("Gagal meringkas: " + e.message);
+    } finally {
+      setBusy(false);
+      controller = null;
+    }
+  }
+
   // Riwayat yang sangat panjang bisa membuat model diam. Hasil alat lama dipendekkan di kiriman saja.
-  const MAX_RIWAYAT = 120000; // karakter
   const UTUH_TERAKHIR = 6; // hasil alat terbaru yang dikirim lengkap
   function riwayatKirim() {
-    const panjang = messages.reduce((n, m) => n + JSON.stringify(m).length, 0);
-    if (panjang <= MAX_RIWAYAT) return messages;
+    if (Konteks.huruf(messages) <= Math.max(120000, batasContext() * Konteks.HURUF_PER_TOKEN * 0.85)) return messages;
     const alat = messages.filter((m) => m.role === "tool");
     const lama = new Set(alat.slice(0, Math.max(0, alat.length - UTUH_TERAKHIR)));
     return messages.map((m) => (lama.has(m) && m.content.length > 300 ? { ...m, content: m.content.slice(0, 300) + "…[hasil lama dipendekkan; baca lagi bila perlu]" } : m));
@@ -468,14 +530,18 @@
 
   // Mengirim permintaan streaming dan mengumpulkan hasilnya.
   // onText(fullText) dipanggil setiap ada potongan teks baru.
-  async function callModel(onText, onReasoning) {
+  // opsi (untuk meringkas): { pesan, tanpaAlat }.
+  async function callModel(onText, onReasoning, opsi) {
+    const model = settings.model;
     const body = {
-      model: settings.model,
-      messages: riwayatKirim(),
+      model,
+      messages: opsi?.pesan || riwayatKirim(),
       stream: true,
       temperature: settings.temperature,
     };
-    if (inExcel) {
+    const tambahan = { reasoning_effort: settings.effort || null, stream_options: { include_usage: true } };
+    for (const [k, v] of Object.entries(tambahan)) if (v && !ditolak.has(model + "|" + k)) body[k] = v;
+    if (inExcel && !opsi?.tanpaAlat) {
       body.tools = ExcelTools.definitions;
       body.tool_choice = "auto";
     }
@@ -485,7 +551,17 @@
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`${settings.providerName} (${res.status}): ${await readError(res)}`);
+    if (!res.ok) {
+      const pesan = String(await readError(res));
+      // Penyedia yang tidak mengenal parameter tambahan: ulangi tanpa parameter itu.
+      const k = res.status === 400 || res.status === 422 ? Object.keys(tambahan).find((x) => body[x] && pesan.includes(x.split("_")[0])) : null;
+      if (k) {
+        ditolak.add(model + "|" + k);
+        if (k === "reasoning_effort") addError(`Model ini tidak menerima pilihan effort, jadi diabaikan.`);
+        return callModel(onText, onReasoning, opsi);
+      }
+      throw new Error(`${settings.providerName} (${res.status}): ${pesan}`);
+    }
 
     const msg = { role: "assistant", content: "", reasoning: "", tool_calls: [] };
     const ctype = res.headers.get("content-type") || "";
@@ -499,6 +575,7 @@
       msg.reasoning = m.reasoning_content || "";
       msg.tool_calls = m.tool_calls || [];
       msg.alasan = j.choices?.[0]?.finish_reason || "";
+      msg.usage = j.usage || null;
       if (msg.content) onText(msg.content);
       return msg;
     }
@@ -528,6 +605,7 @@
           continue;
         }
         if (chunk.error) throw new Error(chunk.error.message || JSON.stringify(chunk.error));
+        if (chunk.usage) msg.usage = chunk.usage;
         if (chunk.choices?.[0]?.finish_reason) msg.alasan = chunk.choices[0].finish_reason;
         const delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
         if (!delta) continue;
@@ -834,7 +912,17 @@
           thinking.textContent = "Berpikir…";
         };
 
+        if (taksirKini() >= batasContext() * Konteks.AMBANG_RINGKAS) {
+          try {
+            await ringkas(messages.map((m) => m.role).lastIndexOf("user"));
+          } catch (e) {
+            if (e.name === "AbortError") throw e;
+            addError("Gagal meringkas: " + e.message);
+          }
+        }
+
         let msg;
+        const perkiraan = Konteks.taksir(messages, inExcel ? ExcelTools.definitions : null);
         try {
           msg = await callModel(onText, onReasoning);
           // Jawaban kosong sering hanya gangguan sesaat: coba sekali lagi.
@@ -857,6 +945,13 @@
         if (msg.reasoning) stored.reasoning_content = msg.reasoning;
         if (msg.tool_calls.length) stored.tool_calls = msg.tool_calls;
         messages.push(stored);
+
+        const u = msg.usage;
+        if (u?.prompt_tokens) {
+          if (riwayatKirim() === messages) koreksi = Math.min(3, Math.max(0.3, u.prompt_tokens / perkiraan));
+          pakai = { token: u.prompt_tokens + (u.completion_tokens || 0), perkiraan: false };
+        } else pakai = { token: taksirKini(), perkiraan: true };
+        gambarContext();
 
         if (!msg.tool_calls.length) break;
         for (const tc of msg.tool_calls) {
@@ -959,6 +1054,7 @@
     renderProfileSelect();
     $("approve").checked = settings.approve;
     $("temperature").value = settings.temperature;
+    $("ctxBatas").value = store.get("ctx." + settings.model, "");
     $("settingsMsg").textContent = msg || "";
     updateVisionHint();
     if (!$("modelList").children.length) loadModels();
@@ -969,6 +1065,7 @@
     renderProfileSelect();
     store.set("approve", $("approve").checked ? "1" : "0");
     store.set("temperature", String($("temperature").value || "0.2"));
+    if (settings.model) store.set("ctx." + settings.model, String($("ctxBatas").value || ""));
     updateModelBadge();
   }
 
@@ -1000,7 +1097,8 @@
       if (eps && !eps.includes("/chat/completions")) {
         m.capabilities = Object.assign({}, c, { tools: false });
       }
-      caps[m.id] = { tools: m.capabilities ? m.capabilities.tools : c.tools, vision: c.vision };
+      const context = m.context_length || m.context_window || m.max_context_length || m.contextLength || c.context_length || c.context_window;
+      caps[m.id] = { tools: m.capabilities ? m.capabilities.tools : c.tools, vision: c.vision, context: Number(context) || undefined };
     }
     store.set("modelCaps." + profiles.active.id, JSON.stringify(caps));
     return j.data || [];
@@ -1040,6 +1138,7 @@
         : `${list.length} model tersedia`;
       updateVisionHint();
       updateModelBadge();
+      $("ctxBatas").value = store.get("ctx." + settings.model, "");
     } catch (e) {
       $("modelStatus").textContent = "Gagal: " + (e.message || e);
     }
@@ -1110,6 +1209,8 @@
     updateContextBar();
 
     $("btnSend").onclick = () => send($("input").value);
+    $("ctxMeter").onclick = ringkasSekarang;
+    $("effort").onchange = () => store.set("effort", $("effort").value);
     $("btnStop").onclick = () => controller && controller.abort();
     $("btnNew").onclick = () => {
       if (busy && controller) controller.abort();
