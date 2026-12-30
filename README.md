@@ -149,6 +149,9 @@ Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / bata
 - Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
 - Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
 
+### Pengguna aktif
+Halaman Fitur menampilkan jumlah dan nama pengguna aktif. Nama dibaca dari akun Office (cadangan: nama user Windows), tanpa isian. Daftar **tidak dikunci**: siapa pun yang tahu alamat Worker bisa membacanya. Butuh Worker Cloudflare (`cloudflare/README.md`); selama `ALAMAT` di `aktif.js` kosong, fitur ini mati.
+
 ### Skill bersama dan basis data AHSP
 Folder `skills/` dibagikan ke semua pengguna lewat tombol Update (cara menambah: `skills/BACA-SAYA.md`). Basis data AHSP 2026 sudah disertakan; lokasi yang diisi di Pengaturan data tetap didahulukan.
 
