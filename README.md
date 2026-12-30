@@ -149,6 +149,9 @@ Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / bata
 - Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
 - Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
 
+### Backup skill dan memory
+Saat pertama dibuka, user memilih folder backup (disarankan OneDrive). Skill pribadi, memory, aturan, dan bahan belajar disalin otomatis setiap berubah (30 versi per komputer). Di halaman Fitur: pulihkan dari backup, export skill (`.dikonskill`), dan import skill. API key dan riwayat chat tidak ikut.
+
 ### Pengguna aktif
 Halaman Fitur menampilkan jumlah dan nama pengguna aktif. Nama dibaca dari akun Office (cadangan: nama user Windows), tanpa isian. Daftar **tidak dikunci**: siapa pun yang tahu alamat Worker bisa membacanya. Butuh Worker Cloudflare (`cloudflare/README.md`); selama `ALAMAT` di `aktif.js` kosong, fitur ini mati.
 

@@ -254,3 +254,8 @@ button.secondary {
 .ctx-isi.penuh { background: var(--danger); }
 .aktif-daftar { max-height: 220px; overflow-y: auto; padding-left: 18px; }
 .aktif-pita { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.cadangan-form .wajib-kotak { max-height: 90vh; overflow-y: auto; }
+.cadangan-form pre { white-space: pre-wrap; max-height: 180px; overflow: auto; }
+.cadangan-form input:not([type=checkbox]), .cadangan-form select { width: 100%; }
+.cad-pilih { display: block; }
+#cadanganIsi p { overflow-wrap: anywhere; }
