@@ -120,6 +120,9 @@
       <input id="approve" type="checkbox" />
       Minta persetujuan sebelum AI mengubah workbook
     </label>
+    <label>Batas context model ini (ribu token)
+      <input id="ctxBatas" type="number" min="4" max="2000" placeholder="otomatis" />
+    </label>
     <label>Temperature
       <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.2" />
     </label>
@@ -187,11 +190,21 @@
         <svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
       </button>
     </div>
-    <div id="modelBadge" class="muted small"></div>
+    <div class="info-model">
+      <span id="modelBadge" class="muted small"></span>
+      <select id="effort" title="Effort (seberapa dalam model berpikir)" aria-label="Effort">
+        <option value="">Effort: otomatis</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+      <button id="ctxMeter" type="button"><span class="ctx-bar"><span class="ctx-isi"></span></span><span class="ctx-teks muted small"></span></button>
+    </div>
   </footer>
 
   <script src="markdown.js"></script>
   <script src="attachments.js"></script>
+  <script src="konteks.js"></script>
   <script src="tools.js"></script>
   <script src="tools-extra.js"></script>
   <script src="lokal-api.js"></script>
