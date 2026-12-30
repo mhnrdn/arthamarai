@@ -6,12 +6,14 @@
   <title>Dikon</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <link rel="stylesheet" href="taskpane.css" />
+  <script src="tema.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <img src="assets/icon-64.png" alt="" width="26" height="26" />
       <span>Dikon</span>
+      <button id="aktifBadge" type="button" hidden></button>
     </div>
     <div class="topbar-actions">
       <button id="btnNew" class="icon-btn" title="Percakapan baru" aria-label="Percakapan baru">
@@ -71,6 +73,15 @@
       <div id="fiturSkill" class="fitur-daftar"></div>
       <button id="btnBanding" class="secondary">Bandingkan BQ</button>
     </div>
+    <div class="fitur-kartu">
+      <strong>Cleaning File</strong>
+      <span class="small muted">Kecilkan file Excel yang berat: gambar, link lama, Name Manager, style. Hasilnya salinan; file asli tidak diubah.</span>
+      <button id="btnBersih" class="secondary">Analisa file ini</button>
+    </div>
+    <div class="fitur-kartu" id="fiturCadangan" hidden>
+      <strong>Backup skill &amp; memory</strong>
+      <div id="cadanganIsi" class="fitur-daftar"></div>
+    </div>
     <div class="fitur-kartu" id="fiturAktif" hidden>
       <strong>Pengguna aktif</strong>
       <div id="aktifIsi"></div>
@@ -126,6 +137,13 @@
     </label>
     <label>Batas context model ini (ribu token)
       <input id="ctxBatas" type="number" min="4" max="2000" placeholder="otomatis" />
+    </label>
+    <label>Tema
+      <select id="tema">
+        <option value="terang">Terang (putih)</option>
+        <option value="gelap">Gelap</option>
+        <option value="sistem">Ikuti sistem</option>
+      </select>
     </label>
     <label>Temperature
       <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.2" />
@@ -219,7 +237,10 @@
   <script src="fitur.js"></script>
   <script src="pengetahuan.js"></script>
   <script src="aktif-panel.js"></script>
+  <script src="cadangan-panel.js"></script>
   <script src="kalender.js"></script>
+  <script src="salin-tabel.js"></script>
+  <script src="bersih-panel.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>

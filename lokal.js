@@ -473,6 +473,48 @@ function buatPdf(b) {
   });
 }
 
+// ---------- cleaning file ----------
+let sedangBersih = false;
+// Hanya nilai yang dikenal yang diteruskan ke cleaning-file.ps1.
+function dataBersih(b) {
+  if (b.mode !== "analisa" && b.mode !== "bersihkan") throw new Salah("Mode tidak dikenal.");
+  const p = b.pilihan || {};
+  const dpi = Number(p.dpi) || 0;
+  if (dpi && !(dpi >= 72 && dpi <= 330)) throw new Salah("DPI harus 72 sampai 330.");
+  const pilihan = { dpi, links: (Array.isArray(p.links) ? p.links : []).slice(0, 500).map((x) => String(x).slice(0, 2000)) };
+  for (const k of ["nama", "style", "area", "cf", "objekNol", "objekSembunyi", "koneksi", "pivot", "xlsb"]) pilihan[k] = p[k] === true;
+  return { mode: b.mode, path: String(b.path || "").slice(0, 2000), workbook: String(b.workbook || "").slice(0, 260), pilihan };
+}
+
+async function bersihkanFile(b) {
+  const data = dataBersih(b);
+  if (process.platform !== "win32") throw new Salah("Cleaning File hanya untuk Excel desktop di Windows.");
+  if (sedangBersih) throw new Salah("Cleaning File masih berjalan. Tunggu sampai selesai.");
+  const skrip = path.join(__dirname, "public", "cleaning-file.ps1");
+  if (!fs.existsSync(skrip)) throw new Salah("File cleaning-file.ps1 tidak ada. Klik Periksa update.");
+  const file = path.join(os.tmpdir(), `dikon-bersih-${idBaru()}.json`);
+  fs.writeFileSync(file, JSON.stringify(data));
+  sedangBersih = true;
+  try {
+    return await new Promise((ok, gagal) => {
+      const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", skrip, "-Data", file];
+      execFile("powershell.exe", args, { windowsHide: true, timeout: 15 * 60 * 1000, maxBuffer: 20 * 1024 * 1024, encoding: "utf8" }, (e, keluar) => {
+        let h;
+        try {
+          h = JSON.parse(keluar);
+        } catch (x) {
+          return gagal(new Salah("Cleaning File gagal" + (e ? ": " + e.message.slice(0, 300) : ".")));
+        }
+        if (h.error) gagal(new Salah(h.error));
+        else ok(h);
+      });
+    });
+  } finally {
+    sedangBersih = false;
+    fs.rmSync(file, { force: true });
+  }
+}
+
 // ---------- rute ----------
 const RUTE = {
   "GET /config": () => ({ ...config(), ahspAktif: !!lokasiAhsp(), folderData: DATA }),
@@ -495,6 +537,7 @@ const RUTE = {
   "GET /ahsp/cari": cariAhsp,
   "GET /ahsp/item": itemAhsp,
   "POST /pdf": buatPdf,
+  "POST /bersih": bersihkanFile,
 };
 
-module.exports = { _data: { DATA, bacaJson, tulisJson, idBaru, teksWajib }, RUTE, Salah, _uji: { urai, pisahVarian, itemAhsp, dataPdf } };
+module.exports = { _data: { DATA, bacaJson, tulisJson, idBaru, teksWajib }, RUTE, Salah, _uji: { urai, pisahVarian, itemAhsp, dataPdf, dataBersih } };

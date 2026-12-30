@@ -9,12 +9,26 @@
   --danger: #b42318;
   --warn-soft: #fff6e0;
   --radius: 10px;
+  color-scheme: light;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 13px;
   color: var(--text);
 }
+:root[data-tema="gelap"] {
+  color-scheme: dark;
+  --bg: #1f1f1f;
+  --bg-soft: #2a2a2a;
+  --border: #3a3a3a;
+  --text: #ececec;
+  --muted: #a3a3a3;
+  --accent: #3fb873;
+  --accent-soft: #1d3527;
+  --danger: #ff7a70;
+  --warn-soft: #3a3220;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-tema="sistem"] {
+    color-scheme: dark;
     --bg: #1f1f1f;
     --bg-soft: #2a2a2a;
     --border: #3a3a3a;
@@ -254,3 +268,12 @@ button.secondary {
 .ctx-isi.penuh { background: var(--danger); }
 .aktif-daftar { max-height: 220px; overflow-y: auto; padding-left: 18px; }
 .aktif-pita { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.cadangan-form .wajib-kotak { max-height: 90vh; overflow-y: auto; }
+.cadangan-form pre { white-space: pre-wrap; max-height: 180px; overflow: auto; }
+.cadangan-form input:not([type=checkbox]), .cadangan-form select { width: 100%; }
+.cad-pilih { display: block; }
+#cadanganIsi p { overflow-wrap: anywhere; }
+#aktifBadge { min-width: 24px; height: 20px; padding: 0 7px; border: none; border-radius: 10px; background: #d13438; color: #fff; font: inherit; font-size: 12px; cursor: pointer; }
+#aktifBadge[hidden] { display: none; }
+.salin-tabel { font: inherit; font-size: 11px; margin: -4px 0 10px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-soft); color: var(--text); cursor: pointer; }
+.bersih .cad-pilih { overflow-wrap: anywhere; margin: 4px 0; }

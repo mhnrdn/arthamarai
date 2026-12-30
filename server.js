@@ -17,6 +17,7 @@ const update = require("./update.js");
 const agenda = require("./agenda.js");
 const agen = require("./agen.js");
 const aktif = require("./aktif.js");
+const cadangan = require("./cadangan.js");
 
 const VERSION = update.versiSekarang();
 const PORT = Number(process.env.PORT || 3210);
@@ -163,6 +164,7 @@ const RUTE_LOKAL = {
   ...agenda.RUTE,
   ...agen.RUTE,
   ...aktif.RUTE,
+  ...cadangan.RUTE,
   "GET /versi": () => ({ version: VERSION, hasil: update.hasilTerakhir() }),
   "GET /update": (q) => update.cek(q.paksa === "1"),
   "POST /update": async () => {
@@ -185,6 +187,7 @@ async function localApi(req, res) {
   try {
     const arg = req.method === "POST" ? await bacaBody(req) : Object.fromEntries(u.searchParams);
     sendJson(res, 200, await fn(arg));
+    if (req.method === "POST" && /^\/local\/(skill|aturan|memory|belajar)\b/.test(u.pathname)) cadangan.jadwalkan();
   } catch (e) {
     if (!(e instanceof lokal.Salah)) console.error(e);
     sendJson(res, 400, { error: e.message });
@@ -254,6 +257,7 @@ server.on("error", (err) => {
 });
 server.listen(PORT, "127.0.0.1", () => {
   agenda.mulai(); // jalan kecuali pencatatan dimatikan pemilik laptop
+  cadangan.mulai();
   const scheme = USE_HTTP ? "http" : "https";
   console.log(`Dikon berjalan di ${scheme}://localhost:${PORT}`);
   console.log(`Meneruskan /api ke 9Router: ${UPSTREAM.href} (atau ke penyedia yang dipilih di panel)`);

@@ -149,8 +149,20 @@ Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / bata
 - Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
 - Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
 
+### Cleaning File
+Fitur → **Analisa file ini** (Excel desktop Windows, file sudah disimpan). Laporan lalu centang: kecilkan gambar, putuskan link (bawaan hanya yang filenya tidak ditemukan), hapus nama rusak, Cell Style tak dipakai, format di area kosong, Conditional Formatting dobel, objek tak terlihat, koneksi data, cache pivot, simpan `.xlsb`. Hasilnya `nama - bersih.xlsx`; **file asli tidak diubah**. Periksa salinannya sebelum mengganti file asli.
+
+### Salin tabel
+Setiap tabel di jawaban AI punya tombol **Salin tabel**; tempel di Excel, isinya tetap per sel.
+
+### Tema
+Pengaturan → **Tema**: Terang (bawaan, putih), Gelap, atau Ikuti sistem.
+
+### Backup skill dan memory
+Saat pertama dibuka, user memilih folder backup (disarankan OneDrive). Skill pribadi, memory, aturan, dan bahan belajar disalin otomatis setiap berubah (30 versi per komputer). Di halaman Fitur: pulihkan dari backup, export skill (`.dikonskill`), dan import skill. API key dan riwayat chat tidak ikut.
+
 ### Pengguna aktif
-Halaman Fitur menampilkan jumlah dan nama pengguna aktif. Nama dibaca dari akun Office (cadangan: nama user Windows), tanpa isian. Daftar **tidak dikunci**: siapa pun yang tahu alamat Worker bisa membacanya. Butuh Worker Cloudflare (`cloudflare/README.md`); selama `ALAMAT` di `aktif.js` kosong, fitur ini mati.
+Angka di samping nama Dikon menunjukkan pengguna aktif 24 jam terakhir; klik untuk melihat daftarnya di halaman Fitur. Nama dibaca dari akun Office yang login, tanpa isian; bila tidak ada akun, tampil `Belum login Office (nama PC)`. Daftar **tidak dikunci**: siapa pun yang tahu alamat Worker bisa membacanya. Butuh Worker Cloudflare (`cloudflare/README.md`); selama `ALAMAT` di `aktif.js` kosong, fitur ini mati.
 
 ### Skill bersama dan basis data AHSP
 Folder `skills/` dibagikan ke semua pengguna lewat tombol Update (cara menambah: `skills/BACA-SAYA.md`). Basis data AHSP 2026 sudah disertakan; lokasi yang diisi di Pengaturan data tetap didahulukan.
