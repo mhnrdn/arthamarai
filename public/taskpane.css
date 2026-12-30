@@ -277,3 +277,6 @@ button.secondary {
 #aktifBadge[hidden] { display: none; }
 .salin-tabel { font: inherit; font-size: 11px; margin: -4px 0 10px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-soft); color: var(--text); cursor: pointer; }
 .bersih .cad-pilih { overflow-wrap: anywhere; margin: 4px 0; }
+.antrian div { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
+.antrian span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.antrian button { font: inherit; font-size: 11px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-soft); color: var(--text); }
