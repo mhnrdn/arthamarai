@@ -13,7 +13,8 @@ function Send-Hasil($h) {
 
 function Get-Rapi($v) { return (([string]$v) -replace "\s+", " ").Trim().ToLowerInvariant() }
 function Get-Isi($ws, $r, $c) { return $ws.Cells.Item($r, $c).MergeArea.Cells.Item(1, 1).Value2 }
-function Get-Blok($ws, $r1, $c1, $r2, $c2) { return $ws.Range($ws.Cells.Item($r1, $c1), $ws.Cells.Item($r2, $c2)) }
+# Koma: tanpa itu PowerShell memecah Range menjadi daftar sel, dan pengaturan font gagal.
+function Get-Blok($ws, $r1, $c1, $r2, $c2) { return , $ws.Range($ws.Cells.Item($r1, $c1), $ws.Cells.Item($r2, $c2)) }
 
 function ConvertTo-Nomor([string]$huruf) {
   $n = 0
