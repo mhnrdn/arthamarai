@@ -1,4 +1,4 @@
-// Pengguna aktif: nama (akun Office, atau nama user Windows), ID acak, dan versi dikirim ke Worker. Lihat cloudflare/README.md.
+// Pengguna aktif: nama akun Office yang login, ID acak, dan versi dikirim ke Worker. Lihat cloudflare/README.md.
 // Email, nama file, dan isi Excel tidak dikirim. Fitur mati selama ALAMAT kosong.
 "use strict";
 const crypto = require("crypto");
@@ -27,10 +27,11 @@ const nilai = (teks, nama) => (new RegExp(`^\\s*${nama}\\s+REG_SZ\\s+(.+?)\\s*$`
 async function namaOffice() {
   if (process.platform !== "win32") return "";
   const akun = await regQuery(["HKCU\\Software\\Microsoft\\Office\\16.0\\Common\\Identity\\Identities", "/s", "/v", "FriendlyName"]);
-  return nilai(akun, "FriendlyName") || nilai(await regQuery(["HKCU\\Software\\Microsoft\\Office\\Common\\UserInfo", "/v", "UserName"]), "UserName");
+  return nilai(akun, "FriendlyName");
 }
 
-const nama = async () => ((await namaOffice()) || os.userInfo().username).replace(/\s+/g, " ").trim().slice(0, 60);
+// Hanya nama akun Office. Nama bawaan Office atau Windows (USER, TUF) sengaja tidak dipakai.
+const nama = async () => ((await namaOffice()) || `Belum login Office (${os.hostname()})`).replace(/\s+/g, " ").trim().slice(0, 60);
 
 async function lapor() {
   const d = data();
