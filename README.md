@@ -149,6 +149,9 @@ Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / bata
 - Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
 - Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
 
+### Salin tabel
+Setiap tabel di jawaban AI punya tombol **Salin tabel**; tempel di Excel, isinya tetap per sel.
+
 ### Tema
 Pengaturan → **Tema**: Terang (bawaan, putih), Gelap, atau Ikuti sistem.
 
