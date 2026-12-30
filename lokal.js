@@ -452,7 +452,8 @@ function buatPdf(b) {
   const data = dataPdf(b);
   if (process.platform !== "win32") throw new Salah("Cetak PDF hanya untuk Excel desktop di Windows.");
   const akar = path.basename(__dirname).toLowerCase() === "app" ? path.dirname(__dirname) : __dirname;
-  const skrip = path.join(akar, "cetak-pdf.ps1");
+  // Cadangan di public/ ikut update pada semua jenis pemasangan (lihat rilis/buat-rilis.js).
+  const skrip = [path.join(akar, "cetak-pdf.ps1"), path.join(__dirname, "public", "cetak-pdf.ps1")].find((f) => fs.existsSync(f)) || "";
   if (!fs.existsSync(skrip)) throw new Salah("File cetak-pdf.ps1 tidak ada. Pasang ulang Dikon.");
   const file = path.join(os.tmpdir(), `dikon-pdf-${idBaru()}.json`);
   fs.writeFileSync(file, JSON.stringify(data));

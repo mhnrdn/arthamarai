@@ -25,6 +25,9 @@ telusuri(path.join(root, "skills"), "app/skills");
 for (const f of ["layanan.ps1", "pantau-excel.ps1", "cetak-pdf.ps1", "Nyalakan-Ulang.cmd", "Matikan.cmd"]) tambah("root/" + f, path.join(root, f));
 for (const f of ["lepas.ps1", "Lepas.cmd", "BACA-SAYA.txt"]) tambah("root/" + f, path.join(root, "portable", f));
 
+// Salinan cadangan: pemasangan yang folder programnya bukan "app" tidak menerima file root/ yang belum ada.
+tambah("app/public/cetak-pdf.ps1", path.join(root, "cetak-pdf.ps1"));
+
 const { version } = JSON.parse(fs.readFileSync(path.join(root, "version.json"), "utf8"));
 const json = Buffer.from(JSON.stringify({ product: "arthamarai", version, notes: process.argv[2] || "", files }));
 const sig = crypto.sign(null, json, crypto.createPrivateKey(fs.readFileSync(kunci))).toString("base64");
