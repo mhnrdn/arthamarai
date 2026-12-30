@@ -420,9 +420,77 @@
 
   function setBusy(b) {
     busy = b;
-    $("btnSend").hidden = b;
+    // Tombol Kirim tetap ada saat AI bekerja: pesannya masuk antrian.
     $("btnStop").hidden = !b;
     $("input").disabled = false;
+    $("input").placeholder = b ? "Ketik perubahan atau permintaan berikutnya, lalu Enter (masuk antrian)" : placeholderAwal;
+    if (!b && antrian.length) setTimeout(() => !busy && antrian.length && send(antrian.shift(), true), 0);
+    gambarAntrian();
+  }
+
+  // ---------- antrian pesan ----------
+  let antrian = [];
+  let placeholderAwal = "";
+  function gambarAntrian() {
+    const kotak = $("antrian");
+    kotak.hidden = !antrian.length;
+    kotak.replaceChildren(
+      ...antrian.map((teks, i) => {
+        const baris = document.createElement("div");
+        const isi = document.createElement("span");
+        isi.textContent = "Antri: " + teks;
+        const sekarang = document.createElement("button");
+        sekarang.className = "secondary";
+        sekarang.textContent = "Kirim sekarang";
+        sekarang.title = "Hentikan jawaban yang sedang dibuat, lalu kerjakan pesan ini";
+        sekarang.onclick = () => {
+          antrian.unshift(...antrian.splice(i, 1));
+          if (controller) controller.abort();
+          else gambarAntrian();
+        };
+        const buang = document.createElement("button");
+        buang.className = "secondary";
+        buang.textContent = "×";
+        buang.setAttribute("aria-label", "Hapus dari antrian");
+        buang.onclick = () => {
+          antrian.splice(i, 1);
+          gambarAntrian();
+        };
+        baris.append(isi, sekarang, buang);
+        return baris;
+      })
+    );
+  }
+  // Tombol Stop menghentikan semuanya: antrian dikembalikan ke kotak ketik supaya tidak jalan sendiri.
+  function kembalikanAntrian() {
+    if (!antrian.length) return;
+    $("input").value = [...antrian, $("input").value].filter(Boolean).join("\n");
+    antrian = [];
+    autoresize();
+    gambarAntrian();
+  }
+  function antrikan(teks) {
+    if (!teks) return;
+    antrian.push(teks);
+    $("input").value = "";
+    autoresize();
+    gambarAntrian();
+  }
+  // Pesan antrian yang disisipkan ke tugas yang sedang berjalan.
+  async function sisipkanAntrian() {
+    while (antrian.length) {
+      const teks = antrian.shift();
+      addUser(teks, [], []);
+      let isi = teks;
+      try {
+        isi += await Pengetahuan.skillDariPesan(teks);
+      } catch (e) {
+        addError("Skill tidak bisa dibuka: " + e.message);
+      }
+      Pengetahuan.bahan("permintaan", teks);
+      messages.push({ role: "user", content: isi + "\n\n<context>\nSent while you were working. It may change or replace the earlier request.\n</context>" });
+    }
+    gambarAntrian();
   }
 
   function updateModelBadge() {
@@ -824,9 +892,9 @@
   }
 
   // ---------- alur percakapan ----------
-  async function send(text) {
+  async function send(text, dariAntrian) {
     text = text.trim();
-    if (busy) return;
+    if (busy) return antrikan(text);
     if (pendingAttachments.some((p) => p.loading)) {
       addError("Tunggu sampai lampiran selesai dibaca.");
       return;
@@ -846,7 +914,7 @@
       return;
     }
     addUser(text, atts.map((a) => a.name), images);
-    $("input").value = "";
+    if (!dariAntrian) $("input").value = ""; // yang sedang diketik tidak ikut terhapus
     autoresize();
     pendingAttachments = [];
     renderAttachChips();
@@ -953,19 +1021,36 @@
         } else pakai = { token: taksirKini(), perkiraan: true };
         gambarContext();
 
-        if (!msg.tool_calls.length) break;
+        if (!msg.tool_calls.length) {
+          if (!antrian.length || controller.signal.aborted) break;
+          await sisipkanAntrian();
+          step = -1;
+          continue;
+        }
         for (const tc of msg.tool_calls) {
           if (controller.signal.aborted) break;
+          // Ada instruksi baru: perubahan yang belum dijalankan ditahan supaya disusun ulang. Membaca tetap jalan.
+          if (antrian.length && ExcelTools.isMutating(tc.function.name)) {
+            messages.push({ role: "tool", tool_call_id: tc.id, content: '{"error":"Not executed: the user sent a new instruction. Re-plan with it."}' });
+            continue;
+          }
           const { isi } = await executeTool(tc);
           messages.push({ role: "tool", tool_call_id: tc.id, content: isi });
         }
         if (controller.signal.aborted) break;
+        if (antrian.length) {
+          await sisipkanAntrian();
+          step = -1;
+        }
         updateContextBar();
         if (step === MAX_STEPS - 1) addError("Berhenti: terlalu banyak langkah dalam satu permintaan.");
       }
     } catch (e) {
       if (e.name === "AbortError") addEl("msg assistant muted", "<p><em>Dihentikan.</em></p>");
-      else addError(e.message || String(e));
+      else {
+        addError(e.message || String(e));
+        kembalikanAntrian();
+      }
     } finally {
       repairHistory();
       saveConversation();
@@ -1211,8 +1296,14 @@
     $("btnSend").onclick = () => send($("input").value);
     $("ctxMeter").onclick = ringkasSekarang;
     $("effort").onchange = () => store.set("effort", $("effort").value);
-    $("btnStop").onclick = () => controller && controller.abort();
+    placeholderAwal = $("input").placeholder;
+    $("btnStop").onclick = () => {
+      kembalikanAntrian();
+      if (controller) controller.abort();
+    };
     $("btnNew").onclick = () => {
+      antrian = [];
+      gambarAntrian();
       if (busy && controller) controller.abort();
       resetConversation();
     };
