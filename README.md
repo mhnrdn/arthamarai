@@ -149,6 +149,9 @@ Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / bata
 - Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
 - Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
 
+### Cleaning File
+Fitur → **Analisa file ini** (Excel desktop Windows, file sudah disimpan). Laporan lalu centang: kecilkan gambar, putuskan link (bawaan hanya yang filenya tidak ditemukan), hapus nama rusak, Cell Style tak dipakai, format di area kosong, Conditional Formatting dobel, objek tak terlihat, koneksi data, cache pivot, simpan `.xlsb`. Hasilnya `nama - bersih.xlsx`; **file asli tidak diubah**. Periksa salinannya sebelum mengganti file asli.
+
 ### Salin tabel
 Setiap tabel di jawaban AI punya tombol **Salin tabel**; tempel di Excel, isinya tetap per sel.
 

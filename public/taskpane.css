@@ -276,3 +276,4 @@ button.secondary {
 #aktifBadge { min-width: 24px; height: 20px; padding: 0 7px; border: none; border-radius: 10px; background: #d13438; color: #fff; font: inherit; font-size: 12px; cursor: pointer; }
 #aktifBadge[hidden] { display: none; }
 .salin-tabel { font: inherit; font-size: 11px; margin: -4px 0 10px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-soft); color: var(--text); cursor: pointer; }
+.bersih .cad-pilih { overflow-wrap: anywhere; margin: 4px 0; }
