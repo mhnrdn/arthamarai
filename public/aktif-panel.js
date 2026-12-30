@@ -1,4 +1,4 @@
-// Pengguna aktif: minta nama sekali (wajib), lapor saat panel dibuka, dan tampilkan daftarnya di halaman Fitur.
+// Pengguna aktif: lapor otomatis saat panel dibuka, dan tampilkan daftarnya di halaman Fitur. User tidak mengisi apa pun.
 /* global Lokal */
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -7,28 +7,7 @@
     e.append(...anak);
     return e;
   };
-  let info = { siap: false };
-  const INFO = "Yang dikirim sekali setiap Dikon dibuka: nama Anda, ID acak, dan versi Dikon. Nama Anda terlihat oleh semua anggota tim yang punya kode. Email dan isi Excel tidak dikirim.";
-
-  function formulir(wajib) {
-    const nama = el("input", { id: "aktifNama", value: info.nama || info.saran || "", maxLength: 60 });
-    const kode = el("input", { id: "aktifKode", type: "password", placeholder: info.adaKode ? "(tersimpan)" : "minta ke admin; bisa diisi nanti" });
-    const salah = el("p", { className: "small" });
-    const simpan = el("button", { className: "primary", textContent: "Simpan" });
-    const kotak = el("div", { className: "wajib-kotak" }, el("strong", { textContent: "Nama pengguna Dikon" }), el("p", { className: "small", textContent: INFO }), el("label", {}, "Nama", nama), el("label", {}, "Kode tim", kode), salah, simpan);
-    const lapisan = el("div", { className: "wajib aktif-form" }, kotak);
-    if (!wajib) kotak.append(el("button", { className: "secondary", textContent: "Batal", onclick: () => lapisan.remove() }));
-    simpan.onclick = async () => {
-      try {
-        Object.assign(info, await Lokal.post("/aktif", { nama: nama.value, kode: kode.value }));
-        lapisan.remove();
-        muat();
-      } catch (e) {
-        salah.textContent = e.message;
-      }
-    };
-    document.body.append(lapisan);
-  }
+  const INFO = "Dikon mengirim nama akun Office Anda, ID acak, dan versi Dikon setiap dibuka. Nama Anda terlihat oleh semua pengguna Dikon, dan bisa dibaca siapa saja di internet yang tahu alamat daftarnya. Email dan isi Excel tidak dikirim.";
 
   const lalu = (t) => {
     const jam = Math.floor((Date.now() - t) / 3600000);
@@ -37,31 +16,41 @@
 
   async function muat() {
     const isi = $("aktifIsi");
-    const ubah = el("button", { className: "secondary", textContent: info.adaKode ? "Ubah nama / kode" : "Isi kode tim", onclick: () => formulir(false) });
-    if (!info.nama || !info.adaKode) return isi.replaceChildren(el("p", { className: "small muted", textContent: "Isi kode tim untuk melihat pengguna aktif." }), ubah);
+    const info = el("p", { className: "small muted", textContent: INFO });
     try {
       const h = await Lokal.post("/aktif/lapor", {});
       isi.replaceChildren(
         el("p", { textContent: `24 jam: ${h.sehari} · 7 hari: ${h.tujuhHari} · 30 hari: ${h.tigaPuluhHari}` }),
         el("ul", { className: "aktif-daftar small" }, ...h.daftar.map((u) => el("li", { textContent: `${u.nama} · v${u.versi} · ${lalu(u.terakhir)}` }))),
-        ubah
+        info
       );
     } catch (e) {
-      isi.replaceChildren(el("p", { className: "small muted", textContent: e.message }), ubah);
+      isi.replaceChildren(el("p", { className: "small muted", textContent: e.message }), info);
     }
+  }
+
+  // Pemberitahuan sekali saja, tanpa isian.
+  function beriTahu() {
+    if (localStorage.getItem("asel.aktifDiberitahu")) return;
+    const tutup = el("button", { className: "secondary", textContent: "Mengerti" });
+    const pita = el("div", { className: "aktif-pita small" }, el("span", { textContent: INFO }), tutup);
+    tutup.onclick = () => {
+      localStorage.setItem("asel.aktifDiberitahu", "1");
+      pita.remove();
+    };
+    document.body.prepend(pita);
   }
 
   async function mulai() {
     try {
-      info = await Lokal.get("/aktif");
+      if (!(await Lokal.get("/aktif")).siap) return;
     } catch (e) {
       return; // server lama atau tidak menjawab: Dikon tetap jalan
     }
-    if (!info.siap) return;
+    beriTahu();
     $("fiturAktif").hidden = false;
     $("btnFitur").addEventListener("click", () => !$("fitur").hidden && muat());
-    if (!info.nama) formulir(true);
-    else muat();
+    muat();
   }
 
   mulai();

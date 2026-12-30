@@ -253,5 +253,4 @@ button.secondary {
 .ctx-isi.tinggi { background: #d29922; }
 .ctx-isi.penuh { background: var(--danger); }
 .aktif-daftar { max-height: 220px; overflow-y: auto; padding-left: 18px; }
-.aktif-form label { display: block; margin: 6px 0; }
-.aktif-form input { width: 100%; }
+.aktif-pita { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); }
