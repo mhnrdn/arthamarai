@@ -267,7 +267,21 @@ function lokasiAhsp() {
   for (const dir of [c.folderKantor && path.join(c.folderKantor, "AHSP"), path.join(DATA, "ahsp")]) {
     if (dir && fs.existsSync(dir)) calon.push(...fs.readdirSync(dir).filter((f) => /\.db$/i.test(f)).map((f) => path.join(dir, f)));
   }
-  return calon.find((f) => f && fs.existsSync(f)) || null;
+  return calon.find((f) => f && fs.existsSync(f)) || ahspBawaan();
+}
+// Basis data yang ikut program (terkompresi di folder skill) dibuka dulu ke folder data, sekali per versi.
+function ahspBawaan() {
+  const gz = path.join(BAWAAN, "harga-satuan-ahsp", "ahsp_kemenpu_2026.db.gz");
+  if (!fs.existsSync(gz)) return null;
+  const hasil = path.join(DATA, "ahsp-bawaan", "ahsp_kemenpu_2026.db");
+  const s = fs.statSync(gz);
+  const tanda = `${s.size}-${Math.round(s.mtimeMs)}`;
+  if (fs.existsSync(hasil) && bacaJson("ahsp-bawaan.json", {}).tanda === tanda) return hasil;
+  fs.mkdirSync(path.dirname(hasil), { recursive: true });
+  fs.writeFileSync(hasil + ".tmp", require("zlib").gunzipSync(fs.readFileSync(gz)));
+  fs.renameSync(hasil + ".tmp", hasil);
+  tulisJson("ahsp-bawaan.json", { tanda });
+  return hasil;
 }
 function tutupDb() {
   if (db) db.close();
