@@ -9,7 +9,7 @@ const { execFile } = require("child_process");
 const { _data, Salah } = require("./lokal.js");
 const { bacaJson, tulisJson } = _data;
 
-const ALAMAT = process.env.DIKON_AKTIF_URL || ""; // mis. https://dikon-aktif.akun.workers.dev
+const ALAMAT = process.env.DIKON_AKTIF_URL ?? "https://dikon-aktif.emnur360.workers.dev";
 
 function data() {
   const d = bacaJson("aktif.json", {});
