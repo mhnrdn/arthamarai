@@ -259,3 +259,5 @@ button.secondary {
 .cadangan-form input:not([type=checkbox]), .cadangan-form select { width: 100%; }
 .cad-pilih { display: block; }
 #cadanganIsi p { overflow-wrap: anywhere; }
+#aktifBadge { min-width: 24px; height: 20px; padding: 0 7px; border: none; border-radius: 10px; background: #d13438; color: #fff; font: inherit; font-size: 12px; cursor: pointer; }
+#aktifBadge[hidden] { display: none; }

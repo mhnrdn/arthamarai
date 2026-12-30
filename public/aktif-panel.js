@@ -14,17 +14,33 @@
     return jam < 1 ? "baru saja" : jam < 24 ? `${jam} jam lalu` : `${Math.floor(jam / 24)} hari lalu`;
   };
 
+  // Angka di samping nama Dikon: pengguna aktif 24 jam terakhir. Klik membuka rinciannya.
+  function badge(n) {
+    const b = $("aktifBadge");
+    b.textContent = n;
+    b.title = `${n} pengguna aktif dalam 24 jam. Klik untuk daftarnya.`;
+    b.setAttribute("aria-label", b.title);
+    b.hidden = false;
+  }
+
+  function buka() {
+    if ($("fitur").hidden) $("btnFitur").click();
+    $("fiturAktif").scrollIntoView({ block: "nearest" });
+  }
+
   async function muat() {
     const isi = $("aktifIsi");
     const info = el("p", { className: "small muted", textContent: INFO });
     try {
       const h = await Lokal.post("/aktif/lapor", {});
+      badge(h.sehari);
       isi.replaceChildren(
         el("p", { textContent: `24 jam: ${h.sehari} · 7 hari: ${h.tujuhHari} · 30 hari: ${h.tigaPuluhHari}` }),
         el("ul", { className: "aktif-daftar small" }, ...h.daftar.map((u) => el("li", { textContent: `${u.nama} · v${u.versi} · ${lalu(u.terakhir)}` }))),
         info
       );
     } catch (e) {
+      $("aktifBadge").hidden = true;
       isi.replaceChildren(el("p", { className: "small muted", textContent: e.message }), info);
     }
   }
@@ -50,7 +66,9 @@
     beriTahu();
     $("fiturAktif").hidden = false;
     $("btnFitur").addEventListener("click", () => !$("fitur").hidden && muat());
+    $("aktifBadge").onclick = buka;
     muat();
+    setInterval(muat, 10 * 60 * 1000);
   }
 
   mulai();
