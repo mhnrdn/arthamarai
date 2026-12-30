@@ -64,7 +64,7 @@ foreach ($f in @("lepas.ps1", "Lepas.cmd", "layanan.ps1", "pantau-excel.ps1", "c
 }
 # Peluncur .vbs dari versi lama tidak dipakai lagi (kadang salah dideteksi antivirus).
 Remove-Item (Join-Path $Target "jalankan.vbs"), (Join-Path $Target "jalankan-9router.vbs") -ErrorAction SilentlyContinue
-Get-ChildItem -Path $Target -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
+Get-ChildItem -Path $Target -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
 $app = Join-Path $Target "app"
 
 # 2. Sertifikat HTTPS untuk localhost.

@@ -455,12 +455,23 @@
     }
   }
 
+  // Riwayat yang sangat panjang bisa membuat model diam. Hasil alat lama dipendekkan di kiriman saja.
+  const MAX_RIWAYAT = 120000; // karakter
+  const UTUH_TERAKHIR = 6; // hasil alat terbaru yang dikirim lengkap
+  function riwayatKirim() {
+    const panjang = messages.reduce((n, m) => n + JSON.stringify(m).length, 0);
+    if (panjang <= MAX_RIWAYAT) return messages;
+    const alat = messages.filter((m) => m.role === "tool");
+    const lama = new Set(alat.slice(0, Math.max(0, alat.length - UTUH_TERAKHIR)));
+    return messages.map((m) => (lama.has(m) && m.content.length > 300 ? { ...m, content: m.content.slice(0, 300) + "…[hasil lama dipendekkan; baca lagi bila perlu]" } : m));
+  }
+
   // Mengirim permintaan streaming dan mengumpulkan hasilnya.
   // onText(fullText) dipanggil setiap ada potongan teks baru.
   async function callModel(onText, onReasoning) {
     const body = {
       model: settings.model,
-      messages,
+      messages: riwayatKirim(),
       stream: true,
       temperature: settings.temperature,
     };
@@ -487,6 +498,7 @@
       msg.content = m.content || "";
       msg.reasoning = m.reasoning_content || "";
       msg.tool_calls = m.tool_calls || [];
+      msg.alasan = j.choices?.[0]?.finish_reason || "";
       if (msg.content) onText(msg.content);
       return msg;
     }
@@ -502,7 +514,11 @@
       while ((nl = buf.indexOf("\n")) >= 0) {
         const line = buf.slice(0, nl).trim();
         buf = buf.slice(nl + 1);
-        if (!line.startsWith("data:")) continue;
+        if (!line.startsWith("data:")) {
+          // Sebagian penyedia mengirim pesan error sebagai JSON biasa di dalam aliran.
+          if (line.startsWith("{") || line.startsWith("event: error")) msg.alasan = line.slice(0, 300);
+          continue;
+        }
         const data = line.slice(5).trim();
         if (!data || data === "[DONE]") continue;
         let chunk;
@@ -512,6 +528,7 @@
           continue;
         }
         if (chunk.error) throw new Error(chunk.error.message || JSON.stringify(chunk.error));
+        if (chunk.choices?.[0]?.finish_reason) msg.alasan = chunk.choices[0].finish_reason;
         const delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
         if (!delta) continue;
         if (delta.reasoning_content || delta.reasoning) {
@@ -820,20 +837,28 @@
         let msg;
         try {
           msg = await callModel(onText, onReasoning);
+          // Jawaban kosong sering hanya gangguan sesaat: coba sekali lagi.
+          if (!msg.content && !msg.tool_calls.length && !controller.signal.aborted) msg = await callModel(onText, onReasoning);
         } finally {
           thinking.remove();
         }
         if (bubble) bubble.innerHTML = renderMarkdown(msg.content);
+        if (!msg.content && !msg.tool_calls.length) {
+          // Tidak disimpan: pesan kosong di riwayat bisa membuat permintaan berikutnya ikut gagal.
+          const huruf = Math.round(JSON.stringify(riwayatKirim()).length / 1000);
+          addError(
+            `Model tidak memberi jawaban (alasan: ${msg.alasan || "tidak disebutkan"}; riwayat ${huruf} ribu karakter). ` +
+              "Klik + untuk percakapan baru. Bila masih sama, ganti model di Pengaturan atau periksa kuota penyedia."
+          );
+          break;
+        }
 
         const stored = { role: "assistant", content: msg.content || null };
         if (msg.reasoning) stored.reasoning_content = msg.reasoning;
         if (msg.tool_calls.length) stored.tool_calls = msg.tool_calls;
         messages.push(stored);
 
-        if (!msg.tool_calls.length) {
-          if (!msg.content) addEl("msg assistant muted", "<p><em>(Model tidak memberi jawaban.)</em></p>");
-          break;
-        }
+        if (!msg.tool_calls.length) break;
         for (const tc of msg.tool_calls) {
           if (controller.signal.aborted) break;
           const { isi } = await executeTool(tc);
