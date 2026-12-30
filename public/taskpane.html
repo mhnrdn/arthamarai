@@ -6,6 +6,7 @@
   <title>Dikon</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <link rel="stylesheet" href="taskpane.css" />
+  <script src="tema.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -131,6 +132,13 @@
     </label>
     <label>Batas context model ini (ribu token)
       <input id="ctxBatas" type="number" min="4" max="2000" placeholder="otomatis" />
+    </label>
+    <label>Tema
+      <select id="tema">
+        <option value="terang">Terang (putih)</option>
+        <option value="gelap">Gelap</option>
+        <option value="sistem">Ikuti sistem</option>
+      </select>
     </label>
     <label>Temperature
       <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.2" />

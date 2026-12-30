@@ -149,6 +149,9 @@ Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / bata
 - Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
 - Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
 
+### Tema
+Pengaturan → **Tema**: Terang (bawaan, putih), Gelap, atau Ikuti sistem.
+
 ### Backup skill dan memory
 Saat pertama dibuka, user memilih folder backup (disarankan OneDrive). Skill pribadi, memory, aturan, dan bahan belajar disalin otomatis setiap berubah (30 versi per komputer). Di halaman Fitur: pulihkan dari backup, export skill (`.dikonskill`), dan import skill. API key dan riwayat chat tidak ikut.
 
