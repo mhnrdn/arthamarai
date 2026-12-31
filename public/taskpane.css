@@ -283,3 +283,4 @@ button.secondary {
 .rujukan { font: inherit; font-size: 0.93em; padding: 0 5px; border: none; border-radius: 5px; background: var(--accent-soft); color: var(--accent); cursor: pointer; text-align: left; }
 .rujukan::after { content: " \2197"; }
 .rujukan.gagal { color: var(--danger); }
+.notice .lanjutkan { font: inherit; padding: 3px 12px; margin-left: 6px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
