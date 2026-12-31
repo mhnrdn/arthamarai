@@ -280,3 +280,6 @@ button.secondary {
 .antrian div { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
 .antrian span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .antrian button { font: inherit; font-size: 11px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-soft); color: var(--text); }
+.rujukan { font: inherit; font-size: 0.93em; padding: 0 5px; border: none; border-radius: 5px; background: var(--accent-soft); color: var(--accent); cursor: pointer; text-align: left; }
+.rujukan::after { content: " \2197"; }
+.rujukan.gagal { color: var(--danger); }
