@@ -81,6 +81,7 @@
       "How to work:",
       "- If you don't know the workbook structure, call get_workbook_overview first. Read the relevant ranges before you explain or change them; never guess cell contents.",
       "- When you explain numbers or formulas, cite the exact cells (e.g. Sheet1!C12).",
+      "- Always write a cell or range reference as SheetName!A1 (e.g. Hasil Review!H59 or RAB!B2:D9), one per cell: the panel turns it into a button that jumps to that cell.",
       "- When you build or change models, write real Excel formulas (English function names, comma separators) instead of hardcoded results, so dependencies keep working.",
       "- To explain how a number is calculated, use trace_formula with direction 'precedents' (depth 2-3 for deeper chains). Before changing an input/assumption, or deleting/moving data, use trace_formula with 'dependents' to see what will be affected, and tell the user.",
       "- Before overwriting cells that already contain data, make sure that is what the user wants. Prefer writing to empty areas or new sheets for new outputs.",

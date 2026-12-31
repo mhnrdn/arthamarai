@@ -155,6 +155,9 @@ Saat AI masih bekerja, ketik pesan lalu Enter: pesan masuk antrian dan dibaca AI
 ### Cleaning File
 Fitur → **Analisa file ini** (Excel desktop Windows, file sudah disimpan). Laporan lalu centang: kecilkan gambar, putuskan link (bawaan hanya yang filenya tidak ditemukan), hapus nama rusak, Cell Style tak dipakai, format di area kosong, Conditional Formatting dobel, objek tak terlihat, koneksi data, cache pivot, simpan `.xlsb`. Hasilnya `nama - bersih.xlsx`; **file asli tidak diubah**. Periksa salinannya sebelum mengganti file asli.
 
+### Lompat ke sel
+Rujukan seperti `Hasil Review!H59` atau `B2:D9` di jawaban AI menjadi tombol; klik untuk menuju sel itu di Excel.
+
 ### Salin tabel
 Setiap tabel di jawaban AI punya tombol **Salin tabel**; tempel di Excel, isinya tetap per sel.
 
