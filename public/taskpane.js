@@ -1,7 +1,7 @@
 /* global Office, ExcelTools, Kalender, Pengetahuan, renderMarkdown */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const MAX_STEPS = 30;
+  const MAX_STEPS = 90;
   const MAX_TOOL_RESULT_CHARS = 30000;
 
   // ---------- pengaturan ----------
