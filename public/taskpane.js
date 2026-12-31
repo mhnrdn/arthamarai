@@ -247,7 +247,9 @@
       if (m.role === "tool") toolResults[m.tool_call_id] = m.content;
     });
     for (const m of messages) {
-      if (m.role === "user" && String(m.content).startsWith("<ringkasan>")) {
+      if (m.role === "user" && String(m.content).startsWith("<lanjut>")) {
+        continue; // catatan otomatis, bukan ketikan pengguna
+      } else if (m.role === "user" && String(m.content).startsWith("<ringkasan>")) {
         addEl("notice", "").textContent = "Bagian awal percakapan ini sudah diringkas.";
       } else if (m.role === "user") {
         const names = attachmentNamesIn(m.content);
@@ -417,6 +419,31 @@
   function addError(text) {
     const el = addEl("msg error");
     el.textContent = text;
+  }
+
+  // ---------- lanjut otomatis ----------
+  const MAX_LANJUT = 3;
+  const bertanda = new Set(); // model yang pernah mengirim [DONE] / finish_reason
+  // Kalimat terakhir yang menjanjikan pekerjaan ("Saya akan cek sheet lainnya.") tanpa memanggil alat.
+  const JANJI = /(^|[.!\n:]\s*)[^.!?\n]{0,40}\b(saya akan|saya (baca|cek|periksa|lanjutkan) dulu|(?<!sudah |telah )akan saya|mari (saya|kita)|let me|i will|i'll)\b[^.!?\n]{0,160}(\.|:|\u2026|\.\.\.)?\s*$/i;
+  const sebabHenti = (msg) => (msg.alasan === "length" ? "jawaban mencapai batas panjang model" : msg.terpotong ? "sambungan ke penyedia terputus" : "model berhenti sebelum selesai");
+
+  const pesanLanjut = (teks) => ({ role: "user", content: `<lanjut>\n${teks}\n</lanjut>` });
+  const bukanLanjut = (m) => m.role === "user" && !String(m.content).startsWith("<lanjut>");
+
+  function tombolLanjut(alasan) {
+    const n = addEl("notice", "");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "secondary lanjutkan";
+    b.textContent = "Lanjutkan";
+    b.onclick = () => {
+      if (busy) return;
+      n.remove();
+      send("Lanjutkan pekerjaan yang belum selesai.", true);
+    };
+    n.append(`Berhenti: ${alasan}. `, b);
+    scrollDown();
   }
 
   function setBusy(b) {
@@ -652,8 +679,18 @@
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buf = "";
+    let tamat = false; // aliran ditutup dengan benar ([DONE] atau finish_reason)
+    let putus = false;
     for (;;) {
-      const { value, done } = await reader.read();
+      let value, done;
+      try {
+        ({ value, done } = await reader.read());
+      } catch (e) {
+        // Sambungan putus: yang sudah diterima dipertahankan lalu dilanjutkan.
+        if (e.name === "AbortError" || !(msg.content || msg.tool_calls.length)) throw e;
+        putus = true;
+        break;
+      }
       if (done) break;
       buf += decoder.decode(value, { stream: true });
       let nl;
@@ -666,6 +703,7 @@
           continue;
         }
         const data = line.slice(5).trim();
+        if (data === "[DONE]") tamat = true;
         if (!data || data === "[DONE]") continue;
         let chunk;
         try {
@@ -675,7 +713,10 @@
         }
         if (chunk.error) throw new Error(chunk.error.message || JSON.stringify(chunk.error));
         if (chunk.usage) msg.usage = chunk.usage;
-        if (chunk.choices?.[0]?.finish_reason) msg.alasan = chunk.choices[0].finish_reason;
+        if (chunk.choices?.[0]?.finish_reason) {
+          msg.alasan = chunk.choices[0].finish_reason;
+          tamat = true;
+        }
         const delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
         if (!delta) continue;
         if (delta.reasoning_content || delta.reasoning) {
@@ -700,6 +741,9 @@
       }
     }
     msg.tool_calls = msg.tool_calls.filter(Boolean).map((tc, i) => ({ ...tc, id: tc.id || `call_${Date.now()}_${i}` }));
+    // Sebagian penyedia tidak pernah mengirim tanda selesai: tanda yang hilang hanya dihitung bila model ini biasanya mengirim.
+    if (tamat) bertanda.add(settings.model);
+    msg.terpotong = msg.alasan === "length" || putus || (!tamat && bertanda.has(settings.model) && !!(msg.content || msg.tool_calls.length));
     return msg;
   }
 
@@ -957,6 +1001,9 @@
     }
 
     try {
+      let lanjut = 0; // lanjutan otomatis berturut-turut
+      let memakaiAlat = false;
+      let didorong = false;
       for (let step = 0; step < MAX_STEPS; step++) {
         const thinking = addEl("thinking", "Berpikir…");
         let bubble = null;
@@ -983,7 +1030,7 @@
 
         if (taksirKini() >= batasContext() * Konteks.AMBANG_RINGKAS) {
           try {
-            await ringkas(messages.map((m) => m.role).lastIndexOf("user"));
+            await ringkas(messages.findLastIndex(bukanLanjut));
           } catch (e) {
             if (e.name === "AbortError") throw e;
             addError("Gagal meringkas: " + e.message);
@@ -1000,17 +1047,32 @@
           thinking.remove();
         }
         if (bubble) bubble.innerHTML = renderMarkdown(msg.content);
-        if (!msg.content && !msg.tool_calls.length) {
+        // Panggilan alat yang terpotong tidak bisa dijalankan dan bisa merusak riwayat: dibuang, diminta ulang.
+        let alatPotong = false;
+        if (msg.terpotong) {
+          const utuh = msg.tool_calls.filter((tc) => {
+            try {
+              JSON.parse(tc.function.arguments || "{}");
+              return !!tc.function.name;
+            } catch (e) {
+              return false;
+            }
+          });
+          alatPotong = utuh.length < msg.tool_calls.length;
+          msg.tool_calls = utuh;
+        }
+        if (!msg.content && !msg.tool_calls.length && !alatPotong) {
           // Tidak disimpan: pesan kosong di riwayat bisa membuat permintaan berikutnya ikut gagal.
           const huruf = Math.round(JSON.stringify(riwayatKirim()).length / 1000);
           addError(
             `Model tidak memberi jawaban (alasan: ${msg.alasan || "tidak disebutkan"}; riwayat ${huruf} ribu karakter). ` +
               "Klik + untuk percakapan baru. Bila masih sama, ganti model di Pengaturan atau periksa kuota penyedia."
           );
+          if (msg.terpotong) tombolLanjut(sebabHenti(msg));
           break;
         }
 
-        const stored = { role: "assistant", content: msg.content || null };
+        const stored = { role: "assistant", content: msg.content || (msg.tool_calls.length ? null : "(terpotong)") };
         if (msg.reasoning) stored.reasoning_content = msg.reasoning;
         if (msg.tool_calls.length) stored.tool_calls = msg.tool_calls;
         messages.push(stored);
@@ -1023,11 +1085,34 @@
         gambarContext();
 
         if (!msg.tool_calls.length) {
-          if (!antrian.length || controller.signal.aborted) break;
-          await sisipkanAntrian();
-          step = -1;
+          if (controller.signal.aborted) break;
+          if (antrian.length) {
+            await sisipkanAntrian();
+            step = -1;
+            continue;
+          }
+          const janji = !msg.terpotong && !didorong && (memakaiAlat || msg.content.length < 300) && inExcel && JANJI.test(msg.content.slice(-260));
+          if (!msg.terpotong && !janji) break;
+          if (janji) didorong = true;
+          if (lanjut >= MAX_LANJUT) {
+            tombolLanjut(sebabHenti(msg));
+            break;
+          }
+          lanjut++;
+          addEl("notice", "").textContent = `Melanjutkan otomatis (${lanjut}/${MAX_LANJUT}): ${sebabHenti(msg)}.`;
+          messages.push(
+            pesanLanjut(
+              alatPotong
+                ? "Your tool call was cut off before it was complete. Call it again with a smaller range or fewer rows."
+                : janji
+                  ? "Do it now by calling the tools. If everything is already finished, give the final answer."
+                  : "Your reply was cut off. Continue exactly where you stopped, without repeating. Keep tool inputs small."
+            )
+          );
           continue;
         }
+        memakaiAlat = true;
+        if (!msg.terpotong) lanjut = 0;
         for (const tc of msg.tool_calls) {
           if (controller.signal.aborted) break;
           // Ada instruksi baru: perubahan yang belum dijalankan ditahan supaya disusun ulang. Membaca tetap jalan.
@@ -1044,7 +1129,7 @@
           step = -1;
         }
         updateContextBar();
-        if (step === MAX_STEPS - 1) addError("Berhenti: terlalu banyak langkah dalam satu permintaan.");
+        if (step === MAX_STEPS - 1) tombolLanjut(`sudah ${MAX_STEPS} langkah dalam satu permintaan`);
       }
     } catch (e) {
       if (e.name === "AbortError") addEl("msg assistant muted", "<p><em>Dihentikan.</em></p>");

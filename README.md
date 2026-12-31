@@ -149,6 +149,9 @@ Di bawah kotak chat: model, pilihan **effort**, dan bar context (terpakai / bata
 - Mendekati 80%, bagian lama percakapan diringkas otomatis. Klik bar untuk meringkas sekarang. Rincian yang tidak masuk ringkasan hilang dari ingatan AI.
 - Batas context diambil dari daftar model; bila tidak ada, dianggap 128K. Ubah di Pengaturan.
 
+### Lanjut otomatis
+Bila jawaban terpotong batas panjang model, sambungan putus, atau AI bilang akan mengerjakan sesuatu tapi berhenti, Dikon melanjutkan sendiri (maksimal 3 kali berturut-turut), lalu menampilkan tombol **Lanjutkan**. Tombol itu juga muncul setelah 30 langkah.
+
 ### Antrian pesan
 Saat AI masih bekerja, ketik pesan lalu Enter: pesan masuk antrian dan dibaca AI pada langkah berikutnya. Perubahan workbook yang belum dijalankan ditahan supaya disusun ulang. **Kirim sekarang** memotong jawaban yang sedang dibuat; **Stop** menghentikan semuanya dan mengembalikan antrian ke kotak ketik.
 
